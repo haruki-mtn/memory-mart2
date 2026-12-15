@@ -5,7 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.*
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -103,7 +104,7 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
                 }
                 Column {
                     SecondaryButton({ pick.launch(request) }) { Text(stringResource(R.string.choose)) }
-                    AnimatedVisibility(cover != null) {
+                    AnimatedVisibility(cover != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
                         SecondaryButton({ cover = null }) { Text(stringResource(R.string.remove)) }
                     }
                 }
@@ -216,7 +217,7 @@ fun Slip(title: String, thanks: Int) {
 
 @Composable
 fun ReceiptPage(title: String, next: () -> Unit) {
-    Column(Modifier.fillMaxSize().navigationBarsPadding().background(CanvasGray).verticalScroll(rememberScrollState()).padding(24.dp),
+    Column(Modifier.fillMaxSize().navigationBarsPadding().background(Paper).verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center) {
         Slip(title,R.string.thanks)
         Spacer(Modifier.height(30.dp))

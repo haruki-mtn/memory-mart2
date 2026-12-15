@@ -4,13 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
@@ -55,7 +53,7 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
         .border(1.dp, if (selected) PrimaryContainerBorder else Line, ChipShape)
         .selectable(selected, role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = if (selected) Primary else Muted, style = Caption, maxLines = 1)
+        Text(label, color = if (selected) ChipText else Muted, style = Caption, maxLines = 1)
     }
 }
 

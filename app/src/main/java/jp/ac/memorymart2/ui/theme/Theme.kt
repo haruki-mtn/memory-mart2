@@ -14,13 +14,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 val Paper = Color.White
-val CanvasGray = Paper
 val Mist = Color(0xFFF5F8F9)
 val Ink = Color(0xFF13222A)
 val Muted = Color(0xFF5B6B73)
 val InkMuted = Color(0xFF8A979E)
 val Line = Color(0xFFE4EAED)
 val Primary = Color(0xFF07798A)
+val ChipText = Color(0xFF07788A)
 val PrimaryBright = Color(0xFF14A3B8)
 val PrimaryContainer = Color(0xFFE4F3F6)
 val PrimaryContainerBorder = Color(0xFFBFE3EA)
@@ -55,27 +55,27 @@ private val MartType = Typography(
 )
 
 val ControlShape = RoundedCornerShape(8.dp)
-val CardShape = RoundedCornerShape(12.dp)
+val DialogShape = RoundedCornerShape(12.dp)
 val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
-private val Neutral = lightColorScheme(
+private val MartColors = lightColorScheme(
     primary = Primary, onPrimary = Paper, primaryContainer = PrimaryContainer, onPrimaryContainer = Ink,
     secondary = Primary, onSecondary = Paper, secondaryContainer = PrimaryContainer, onSecondaryContainer = Ink,
     tertiary = Primary, onTertiary = Paper, tertiaryContainer = PrimaryContainer, onTertiaryContainer = Ink,
-    background = CanvasGray, onBackground = Ink, surface = Paper, onSurface = Ink, surfaceTint = Color.Transparent,
+    background = Paper, onBackground = Ink, surface = Paper, onSurface = Ink, surfaceTint = Color.Transparent,
     surfaceVariant = Mist, onSurfaceVariant = Muted, outline = Muted, outlineVariant = Line,
-    surfaceContainerLowest = Paper, surfaceContainerLow = CanvasGray, surfaceContainer = Mist,
+    surfaceContainerLowest = Paper, surfaceContainerLow = Paper, surfaceContainer = Mist,
     surfaceContainerHigh = Paper, surfaceContainerHighest = Mist, surfaceBright = Paper, surfaceDim = Mist,
     inverseSurface = Ink, inverseOnSurface = Paper, inversePrimary = Mist, scrim = Ink,
     error = Alert
 )
 
 private val Shapes = Shapes(
-    extraSmall = ControlShape, small = ControlShape, medium = CardShape,
-    large = CardShape, extraLarge = CardShape
+    extraSmall = ControlShape, small = ControlShape, medium = DialogShape,
+    large = DialogShape, extraLarge = DialogShape
 )
 
 @Composable
 fun MemoryMartTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Neutral, typography = MartType, shapes = Shapes, content = content)
+    MaterialTheme(colorScheme = MartColors, typography = MartType, shapes = Shapes, content = content)
 }

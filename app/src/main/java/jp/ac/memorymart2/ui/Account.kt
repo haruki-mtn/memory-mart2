@@ -1,6 +1,7 @@
 package jp.ac.memorymart2.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -72,7 +73,7 @@ fun Account(model: MartModel, user: Session.Ready, posts: Int?) {
                             Checkbox(erase,null)
                             Text(stringResource(R.string.erase),Modifier.padding(start = 8.dp))
                         }
-                        AnimatedVisibility(erase) { Text(stringResource(R.string.deleting), color = Alert) }
+                        AnimatedVisibility(erase, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) { Text(stringResource(R.string.deleting), color = Alert) }
                     }
                     R.string.rename -> Field(name,R.string.name,20) { name = it }
                     R.string.rules -> Text(stringResource(R.string.rules_body))

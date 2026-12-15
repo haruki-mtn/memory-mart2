@@ -1,6 +1,7 @@
 package jp.ac.memorymart2.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -193,7 +194,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom)) {
                 if (feed) item(span = { GridItemSpan(2) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AnimatedVisibility(searching && term.isEmpty() && history.isNotEmpty()) {
+                        AnimatedVisibility(searching && term.isEmpty() && history.isNotEmpty(), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
                             LazyRow(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 item { Text(stringResource(R.string.recent), color = Muted, style = Caption) }

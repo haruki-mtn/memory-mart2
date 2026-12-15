@@ -82,7 +82,7 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
             show = false
         }
         ModalBottomSheet(onDismissRequest = { show = false }, sheetState = receipt,
-            contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = CanvasGray) {
+            contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = Paper) {
             Box(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Slip(row.title, R.string.purchase)
             }

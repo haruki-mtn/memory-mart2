@@ -21,7 +21,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,8 +29,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.*
-import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
@@ -53,7 +50,7 @@ enum class Tab(val label: Int) {
 
 @Composable
 internal fun AppFrame(content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = CanvasGray, contentColor = Ink) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
         // safeDrawing includes the IME. Only scrollable content should avoid it.
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).displayCutoutPadding(), content = content)
@@ -138,7 +135,7 @@ internal fun PostSheet(busy: Boolean, touch: () -> Unit, dismiss: () -> Unit,
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = { if (!locked) dismiss() },
-        contentWindowInsets = { WindowInsets(0) }, sheetState = state, shape = SheetShape, containerColor = CanvasGray,
+        contentWindowInsets = { WindowInsets(0) }, sheetState = state, shape = SheetShape, containerColor = Paper,
         modifier = Modifier.fillMaxHeight(.94f).pointerInput(Unit) {
             // The sheet has its own window and bypasses Activity.onUserInteraction.
             awaitEachGesture {

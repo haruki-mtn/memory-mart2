@@ -23,6 +23,9 @@ import org.junit.Test
 class ShopUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @Volatile private var sheetIme = false
+
+    @OptIn(ExperimentalLayoutApi::class)
     @Before
     fun showShop() {
         compose.activityRule.scenario.onActivity {
@@ -44,7 +47,13 @@ class ShopUiTest {
                         }
                     }
                     if (creating) PostSheet(false, {}, { creating = false }) { close ->
-                        Header(R.string.put, close)
+                        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                            val ime = WindowInsets.isImeVisible
+                            SideEffect { sheetIme = ime }
+                            Header(R.string.put, close)
+                            var title by remember { mutableStateOf("") }
+                            Field(title, R.string.title, 40) { title = it }
+                        }
                     }
                 }
             }
@@ -59,6 +68,16 @@ class ShopUiTest {
         compose.onNodeWithText("戻る").assertIsDisplayed().performClick()
         compose.onNodeWithText("戻る").assertDoesNotExist()
         compose.onNodeWithText("手提げ").assertIsSelected()
+    }
+
+    @Test
+    fun listingKeepsNavigationHiddenWhileTyping() {
+        compose.onNodeWithText("置く").performClick()
+        compose.onNode(hasSetTextAction()).performClick().performTextInput("旅")
+        compose.waitUntil(10000) { sheetIme }
+        compose.onNodeWithText("置く").assertDoesNotExist()
+        compose.onNodeWithText("戻る").performClick()
+        compose.onNodeWithText("置く").assertIsDisplayed()
     }
 
     @Test
