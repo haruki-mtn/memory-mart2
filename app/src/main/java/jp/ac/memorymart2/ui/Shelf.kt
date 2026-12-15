@@ -279,8 +279,8 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, autoFocus: Boolean, s
                             })
                         }
                         Categories(category) { category = it }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { if (!searching && !popular) SectionLabel(R.string.arrivals) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                             Chip(stringResource(R.string.newest), !popular) { popular = false }
                             Chip(stringResource(R.string.popular), popular) { popular = true }
                         }
