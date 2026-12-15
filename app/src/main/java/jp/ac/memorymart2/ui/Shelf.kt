@@ -13,6 +13,10 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.launch
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -118,27 +122,67 @@ fun Wave(modifier: Modifier) {
 }
 
 @Composable
-internal fun SearchField(term: String, change: (String) -> Unit) {
+internal fun SearchField(term: String, autoFocus: Boolean = false, onSearch: () -> Unit = {}, change: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     val manager = LocalFocusManager.current
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) {
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     OutlinedTextField(term, { change(it.take(80).replace('\n', ' ')) },
         Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
         shape = ControlShape, colors = fieldColors(),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { manager.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = { manager.clearFocus(); keyboard?.hide(); onSearch() }),
         placeholder = { Text(stringResource(R.string.hint), style = MaterialTheme.typography.bodyMedium) },
         leadingIcon = { Glyph(Tab.Search, Muted) },
         trailingIcon = {
-            if (term.isNotEmpty()) SecondaryButton({ change("") }, Modifier.padding(end = 8.dp)) {
-                Text(stringResource(R.string.clear))
+            if (term.isNotEmpty()) IconButton({ change("") }) {
+                Icon(Icons.Filled.Close, stringResource(R.string.clear), tint = Muted)
             }
         })
 }
 
+@Composable
+internal fun RecentSearches(
+    history: List<String>, search: (String) -> Unit, remove: (String) -> Unit, clear: () -> Unit
+) {
+    if (history.isEmpty()) return
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.recent), Modifier.weight(1f), style = SectionStyle, color = Ink)
+            TextButton(clear, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.clear_history), style = Caption, color = Primary)
+            }
+        }
+        history.forEachIndexed { index, word ->
+            if (index > 0) Hairline()
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { search(word) },
+                verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(20.dp)) {
+                    val stroke = 1.6.dp.toPx()
+                    drawCircle(InkMuted, 8.dp.toPx(), style = Stroke(stroke))
+                    drawLine(InkMuted, center, center - Offset(0f, 4.dp.toPx()), stroke, StrokeCap.Round)
+                    drawLine(InkMuted, center, center + Offset(3.dp.toPx(), 2.dp.toPx()), stroke, StrokeCap.Round)
+                }
+                Text(word, Modifier.weight(1f).padding(start = 12.dp), color = Ink, fontSize = 15.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconButton({ remove(word) }, Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.remove_search, word),
+                        Modifier.size(18.dp), tint = Muted)
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, open: (String) -> Unit, create: () -> Unit) {
+fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, autoFocus: Boolean, snackbar: SnackbarHostState,
+          search: () -> Unit, open: (String) -> Unit, create: () -> Unit) {
     val repo = model.repo
     val vm = viewModel<CatalogModel>(key = tab.name)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -147,7 +191,26 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
     val searching = tab == Tab.Search
     var term by rememberSaveable { mutableStateOf("") }
     var applied by rememberSaveable { mutableStateOf("") }
-    var history by remember { mutableStateOf(emptyList<String>()) }
+    val history by repo.history.collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    val manager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val deleted = stringResource(R.string.history_deleted)
+    val undo = stringResource(R.string.undo)
+    fun dismissKeyboard() {
+        manager.clearFocus()
+        keyboard?.hide()
+    }
+    fun updateHistory(edit: (List<String>) -> List<String>) {
+        scope.launch {
+            attempt { repo.updateHistory(edit) }.onFailure { model.message.value = failure(it) }
+        }
+    }
+    fun submit(word: String) {
+        applied = word.trim()
+        val value = applied
+        if (value.isNotEmpty()) updateHistory { listOf(value) + it }
+    }
     var category by rememberSaveable { mutableStateOf("") }
     var popular by rememberSaveable { mutableStateOf(false) }
     val section = when (tab) {
@@ -158,11 +221,9 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
     val query = if (feed) Query(section,category,if (searching) applied else "",popular) else Query(section)
     val grid = rememberLazyGridState()
     LaunchedEffect(searching,term) {
-        if (searching) {
-            history = attempt { repo.history() }.getOrDefault(emptyList())
+        if (searching && term.trim() != applied) {
             if (term.isNotBlank()) delay(400)
-            applied = term.trim()
-            if (applied.isNotEmpty()) attempt { repo.rememberTerm(applied) }
+            if (term.trim() != applied) submit(term)
         }
     }
     LaunchedEffect(tab,query,revision) { vm.load(repo,query) }
@@ -181,7 +242,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                             color = Muted, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                Tab.Search -> SearchField(term) { term = it }
+                Tab.Search -> SearchField(term, autoFocus, { submit(term) }) { term = it }
                 else -> Text(stringResource(tab.label), style = MaterialTheme.typography.headlineSmall)
             }
         }
@@ -194,16 +255,23 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom)) {
                 if (feed) item(span = { GridItemSpan(2) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AnimatedVisibility(searching && term.isEmpty() && history.isNotEmpty(), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
-                            LazyRow(verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                item { Text(stringResource(R.string.recent), color = Muted, style = Caption) }
-                                items(history) { previous ->
-                                    SecondaryButton({ term = previous }, Modifier.widthIn(max = 210.dp)) {
-                                        Text(previous, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (searching && term.isEmpty()) {
+                            RecentSearches(history, search = { word ->
+                                dismissKeyboard()
+                                term = word
+                                submit(word)
+                            }, remove = { word ->
+                                updateHistory { it - word }
+                            }, clear = {
+                                scope.launch {
+                                    val previous = attempt { repo.updateHistory { emptyList() } }
+                                        .getOrElse { model.message.value = failure(it); return@launch }
+                                    if (snackbar.showSnackbar(deleted, undo, duration = SnackbarDuration.Short)
+                                        == SnackbarResult.ActionPerformed) {
+                                        updateHistory { it + previous }
                                     }
                                 }
-                            }
+                            })
                         }
                         Categories(category) { category = it }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,7 +304,12 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                     }
                     is UiState.Content -> {
                         val data = result.data
-                        items(data.rows,key = { it.id }) { Tile(repo,it,open) }
+                        items(data.rows,key = { it.id }) { row ->
+                            Tile(repo, row) { id ->
+                                if (searching) dismissKeyboard()
+                                open(id)
+                            }
+                        }
                         if (data.next != null && data.error == null) item(span = { GridItemSpan(2) }) {
                             LaunchedEffect(data.next,query) { vm.load(repo,query,more = true) }
                             LinearProgressIndicator(Modifier.fillMaxWidth())

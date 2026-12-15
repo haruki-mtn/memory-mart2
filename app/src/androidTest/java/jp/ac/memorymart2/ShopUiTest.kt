@@ -86,12 +86,25 @@ class ShopUiTest {
         val top = search.fetchSemanticsNode().boundsInRoot.top
         search.performClick()
         val field = compose.onNode(hasSetTextAction())
-        field.assertIsFocused().performTextInput("旅")
+        field.assertIsNotFocused().performClick().assertIsFocused().performTextInput("旅")
         compose.waitUntil(10000) { keyboardVisible() }
         assertEquals(top, search.fetchSemanticsNode().boundsInRoot.top, 1f)
         compose.onNodeWithTag("results").performTouchInput { click(center) }
         field.assertIsNotFocused().assertTextContains("旅")
         compose.waitUntil(10000) { !keyboardVisible() }
+    }
+
+    @Test
+    fun searchDoesNotRefocusOnRevisitOrAfterImeSearch() {
+        compose.onNodeWithText("さがす").performClick()
+        val field = compose.onNode(hasSetTextAction())
+        field.performClick().performTextInput("旅")
+        field.performImeAction()
+        field.assertIsNotFocused()
+        compose.onNodeWithContentDescription("消去").performClick()
+        compose.onNodeWithText("カート").performClick()
+        compose.onNodeWithText("さがす").performClick()
+        field.assertIsNotFocused()
     }
 
     private fun keyboardVisible(): Boolean {

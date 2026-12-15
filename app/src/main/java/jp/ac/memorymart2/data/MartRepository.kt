@@ -12,6 +12,9 @@ import io.github.jan.supabase.storage.storage
 import jp.ac.memorymart2.R
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import java.io.IOException
 import kotlinx.serialization.json.*
 
 private val Application.local by preferencesDataStore("visitor")
@@ -69,11 +72,23 @@ class MartRepository(private val app: Application, internal val db: SupabaseClie
         app.local.edit { it[hidden] = it[hidden].orEmpty() + id }
         return if (error == null) R.string.received else R.string.reported
     }
-    suspend fun history() = app.local.data.first()[recent]?.lines().orEmpty()
-    suspend fun rememberTerm(term: String) {
-        app.local.edit {
-            it[recent] = (listOf(term) + it[recent]?.lines().orEmpty()).distinct().take(6).joinToString("\n")
+    private fun Preferences.searchTerms() = this[recent]?.lines().orEmpty()
+        .filter { it.isNotBlank() }.distinct().take(10)
+
+    val history = app.local.data.map { it.searchTerms() }.catch {
+        if (it is IOException) emit(emptyList()) else throw it
+    }
+
+    // Read and write in one transaction so undo can preserve newer searches.
+    suspend fun updateHistory(edit: (List<String>) -> List<String>): List<String> {
+        var previous = emptyList<String>()
+        app.local.edit { preferences ->
+            previous = preferences.searchTerms()
+            val next = edit(previous).filter { it.isNotBlank() }.distinct().take(10)
+            if (next.isEmpty()) preferences.remove(recent)
+            else preferences[recent] = next.joinToString("\n")
         }
+        return previous
     }
 
     suspend fun enter(accept: Boolean): Pair<String,String?>? {

@@ -46,6 +46,10 @@
     <string name="hint">タイトル・本文・タグでさがす</string>
     <string name="newest">新着</string>
     <string name="popular">人気</string>
+    <string name="clear_history">すべて削除</string>
+    <string name="remove_search">「%1$s」を履歴から削除</string>
+    <string name="history_deleted">削除しました</string>
+    <string name="undo">元に戻す</string>
     <string name="recent">最近の検索</string>
     <string name="empty">まだ記憶が並んでいません</string>
     <string name="no_matches">一致する記憶が見つかりませんでした</string>

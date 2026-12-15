@@ -81,11 +81,13 @@ fun Store(model: MartModel) {
             NavHost(nav, startDestination = Shop, enterTransition = { fadeIn(tween(220)) },
                 exitTransition = { fadeOut(tween(200)) }) {
                 composable<Shop> {
+                    // Only the home search bar requests focus. Never restore this flag.
+                    var autoFocus by remember { mutableStateOf(false) }
                     val create: () -> Unit = { nav.navigate(Post) { launchSingleTop = true } }
-                    ShopFrame(tab, { tab = it }, create, transition.targetState == EnterExitState.Visible) {
-                        Shelf(model, user, tab,
-                            search = { tab = Tab.Search },
-                            open = { nav.navigate(Detail(it)) },
+                    ShopFrame(tab, { autoFocus = false; tab = it }, create, transition.targetState == EnterExitState.Visible) {
+                        Shelf(model, user, tab, autoFocus, snackbar,
+                            search = { autoFocus = true; tab = Tab.Search },
+                            open = { autoFocus = false; nav.navigate(Detail(it)) },
                             create = create)
                     }
                 }
