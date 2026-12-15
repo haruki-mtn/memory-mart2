@@ -148,7 +148,7 @@ private fun ColumnScope.PostForm(model: MartModel, id: String?, initial: Draft, 
     }
     HorizontalDivider(color = Line)
     Box(Modifier.background(Paper).padding(16.dp)) {
-        Primary(if (id == null) R.string.submit else R.string.save,data.valid() && !recording && !busy) {
+        PrimaryButton(if (id == null) R.string.submit else R.string.save,data.valid() && !recording && !busy) {
             progress = 0f
             model.action {
                 val memoryId = if (id == null) {
@@ -180,7 +180,7 @@ fun Slip(title: String, thanks: Int) {
     Column(Modifier.fillMaxWidth().panel().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),horizontalAlignment = Alignment.CenterHorizontally) {
         Brand()
-        Label(R.string.receipt)
+        SectionLabel(R.string.receipt)
         HorizontalDivider(color = Line)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title,Modifier.weight(1f),fontWeight = FontWeight.Bold)
@@ -207,6 +207,6 @@ fun ReceiptPage(title: String, next: () -> Unit) {
         verticalArrangement = Arrangement.Center) {
         Slip(title,R.string.thanks)
         Spacer(Modifier.height(30.dp))
-        Primary(R.string.view,onClick = next)
+        PrimaryButton(R.string.view,onClick = next)
     }
 }

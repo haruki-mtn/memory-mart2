@@ -47,7 +47,7 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
                     }
                 },enabled = !busy) { Text(stringResource(R.string.return_item)) }
             }
-        } else Primary(R.string.take,!busy) {
+        } else PrimaryButton(R.string.take,!busy) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             model.action {
                 update(true,count+1)
@@ -119,7 +119,7 @@ fun Report(model: MartModel,id: String,back: () -> Unit) {
                 }
             }
             Field(more,R.string.more,200,2) { more = it }
-            Primary(R.string.send_report,reason.isNotEmpty() && !busy) {
+            PrimaryButton(R.string.send_report,reason.isNotEmpty() && !busy) {
                 model.action {
                     model.message.value = model.repo.report(id,reason,more)
                     sheet = false

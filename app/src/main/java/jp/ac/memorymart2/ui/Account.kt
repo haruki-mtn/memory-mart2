@@ -109,7 +109,7 @@ fun OwnerActions(model: MartModel, row: Memory, back: () -> Unit, edit: () -> Un
     val busy by model.busy.collectAsStateWithLifecycle()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton({ confirm = true },enabled = !busy) { Text(stringResource(R.string.delete),color = Alert) }
-        Box(Modifier.weight(1f)) { Primary(R.string.edit,!busy,edit) }
+        Box(Modifier.weight(1f)) { PrimaryButton(R.string.edit,!busy,edit) }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.delete_title)) },

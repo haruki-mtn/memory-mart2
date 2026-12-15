@@ -21,9 +21,8 @@ fun Brand() {
 }
 
 @Composable
-fun Label(id: Int) {
-    Text(stringResource(id), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.4.sp, lineHeight = 18.sp)
+fun SectionLabel(id: Int) {
+    Text(stringResource(id), color = Muted, style = EnglishLabel)
 }
 
 @Composable
@@ -43,21 +42,21 @@ fun Welcome(model: MartModel, state: Session) {
                         Text(stringResource(R.string.welcome), style = MaterialTheme.typography.headlineLarge)
                         Text(stringResource(R.string.welcome_body), color = Muted)
                         Spacer(Modifier.height(8.dp))
-                        Primary(R.string.open) { model.enter() }
+                        PrimaryButton(R.string.open) { model.enter() }
                     }
                     Session.Rules -> {
-                        Label(R.string.step_rules)
+                        SectionLabel(R.string.step_rules)
                         Text(stringResource(R.string.rules), style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.rules_body))
-                        Primary(R.string.agree) { model.enter(true) }
+                        PrimaryButton(R.string.agree) { model.enter(true) }
                     }
                     is Session.Name -> {
                         var input by rememberSaveable { mutableStateOf("") }
-                        Label(R.string.step_name)
+                        SectionLabel(R.string.step_name)
                         Text(stringResource(R.string.name_head), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.name_hint), color = Muted)
                         Field(input, R.string.name, 20) { input = it }
-                        Primary(R.string.begin, validNickname(input) && !busy) { model.rename(state.id, input, true) }
+                        PrimaryButton(R.string.begin, validNickname(input) && !busy) { model.rename(state.id, input, true) }
                     }
                     is Session.Error -> Feedback(state.reason) { model.enter() }
                     is Session.CleanupError -> Feedback(state.reason) { model.end(false) }

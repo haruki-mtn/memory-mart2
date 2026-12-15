@@ -55,7 +55,7 @@ fun Cover(repo: MartRepository, row: Memory, path: String?, modifier: Modifier, 
 fun Categories(value: String, includeAll: Boolean = true, select: (String) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(categories.keys.drop(if (includeAll) 0 else 1)) { code ->
-            Choice(stringResource(categories.getValue(code)), value == code) { select(code) }
+            Chip(stringResource(categories.getValue(code)), value == code) { select(code) }
         }
     }
 }
@@ -188,9 +188,9 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                         }
                         Categories(category) { category = it }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { Label(if (popular) R.string.popular_en else R.string.arrivals) }
-                            Choice(stringResource(R.string.newest), !popular) { popular = false }
-                            Choice(stringResource(R.string.popular), popular) { popular = true }
+                            Box(Modifier.weight(1f)) { SectionLabel(if (popular) R.string.popular_en else R.string.arrivals) }
+                            Chip(stringResource(R.string.newest), !popular) { popular = false }
+                            Chip(stringResource(R.string.popular), popular) { popular = true }
                         }
                     }
                 }
@@ -209,7 +209,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                                 searching || query.category.isNotEmpty() -> R.string.no_matches
                                 else -> R.string.empty
                             })
-                            if (!searching) Primary(R.string.put,onClick = create)
+                            if (!searching) PrimaryButton(R.string.put,onClick = create)
                         }
                     }
                     is UiState.Error -> item(span = { GridItemSpan(2) }) {

@@ -20,18 +20,16 @@ import androidx.compose.ui.unit.dp
 import jp.ac.memorymart2.R
 import jp.ac.memorymart2.ui.theme.*
 
-fun Modifier.panel() = shadow(2.dp, CardShape, ambientColor = Ink.copy(.25f), spotColor = Ink.copy(.25f))
-    .background(Paper, CardShape).border(1.dp, Line, CardShape).clip(CardShape)
-
+fun Modifier.panel() = background(Paper)
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().panel().padding(18.dp),
+    Column(Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
 }
 
 @Composable
-fun Primary(id: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    SolidButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled) {
+fun PrimaryButton(id: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    SolidButton(onClick, Modifier.fillMaxWidth().heightIn(min = ButtonHeight), enabled) {
         Text(stringResource(id), style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -39,28 +37,37 @@ fun Primary(id: Int, enabled: Boolean = true, onClick: () -> Unit) {
 @Composable
 fun SolidButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
                 content: @Composable RowScope.() -> Unit) {
-    Button(onClick, modifier, enabled, shape = ControlShape, content = content)
+    Button(onClick, modifier.heightIn(min = ButtonHeight), enabled, elevation = null, shape = ControlShape, content = content)
 }
 
 @Composable
 fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
                     content: @Composable RowScope.() -> Unit) {
-    OutlinedButton(onClick, modifier, enabled, shape = ControlShape, border = BorderStroke(1.dp, Line),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Mist, contentColor = Ink),
+    OutlinedButton(onClick, modifier.heightIn(min = ButtonHeight), enabled, shape = ControlShape, border = BorderStroke(1.dp, Line),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Paper, contentColor = Ink),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp), content = content)
 }
 
 @Composable
-fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) Ink else Mist)
-    val foreground by animateColorAsState(if (selected) Paper else Ink)
-    Box(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp)
-        .clip(CircleShape).background(background).border(1.dp, if (selected) Ink else Line, CircleShape)
+fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(if (selected) PrimaryContainer else Paper,
+        androidx.compose.animation.core.tween(200))
+    Box(Modifier.height(ChipHeight).clip(ChipShape).background(background)
+        .border(1.dp, if (selected) PrimaryContainerBorder else Line, ChipShape)
         .selectable(selected, role = Role.RadioButton, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = foreground, style = MaterialTheme.typography.labelLarge)
+        .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = if (selected) Primary else Muted, style = Caption, maxLines = 1)
     }
 }
+
+@Composable
+fun PriceTag(modifier: Modifier = Modifier) {
+    Text(stringResource(R.string.price), modifier.background(Shade, PriceShape)
+        .padding(horizontal = 6.dp, vertical = 2.dp), color = Paper, style = TagStyle)
+}
+
+@Composable
+fun Hairline() = HorizontalDivider(thickness = .5.dp, color = Line)
 
 @Composable
 fun Chevron() {
@@ -95,5 +102,5 @@ fun Feedback(id: Int, retry: (() -> Unit)? = null) {
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Paper, unfocusedContainerColor = Paper,
-    unfocusedBorderColor = Line, focusedBorderColor = Ink
+    unfocusedBorderColor = Line, focusedBorderColor = Primary, focusedLabelColor = Muted, unfocusedLabelColor = Muted
 )
