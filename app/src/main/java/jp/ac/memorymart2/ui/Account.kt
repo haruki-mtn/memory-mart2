@@ -30,7 +30,7 @@ fun Account(model: MartModel, user: Session.Ready, posts: Int?) {
     val version by model.version.collectAsStateWithLifecycle()
     LaunchedEffect(version,posts) {
         if (posts == null) return@LaunchedEffect
-        attempt { model.repo.ownCount() to model.repo.bagCount() }
+        attempt { model.repo.ownCount() to model.repo.cartCount() }
             .onSuccess { stats = it }.onFailure { model.message.value = failure(it) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {

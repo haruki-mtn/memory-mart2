@@ -97,7 +97,7 @@ fun MemoryCard(title: String, author: String, time: String, count: Int, audio: B
             Text(author, Modifier.weight(1f), style = Caption, color = Muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(time, color = Muted, style = Caption)
-            Glyph(Tab.Bag, Muted, sizeDp = 14.dp)
+            Glyph(Tab.Cart, Muted, sizeDp = 14.dp)
             Text(stringResource(R.string.card_count, count), color = Muted, style = Caption)
         }
     }
@@ -151,7 +151,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
     var category by rememberSaveable { mutableStateOf("") }
     var popular by rememberSaveable { mutableStateOf(false) }
     val section = when (tab) {
-        Tab.Bag -> Section.Bag
+        Tab.Cart -> Section.Cart
         Tab.Me -> Section.Own
         else -> Section.Feed
     }
@@ -224,7 +224,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                     UiState.Empty -> item(span = { GridItemSpan(2) }) {
                         Column(Modifier.padding(vertical = 30.dp)) {
                             Feedback(when {
-                                tab == Tab.Bag -> R.string.empty_bag
+                                tab == Tab.Cart -> R.string.empty_cart
                                 searching || query.category.isNotEmpty() -> R.string.no_matches
                                 else -> R.string.empty
                             })

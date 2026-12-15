@@ -4,10 +4,10 @@
     <string name="search">さがす</string>
     <string name="place_memory">置く</string>
     <string name="put">出品</string>
-    <string name="bag">手提げ</string>
+    <string name="cart">カート</string>
     <string name="me">マイページ</string>
     <string name="welcome">記憶を、手に取る。</string>
-    <string name="welcome_body">誰かの大切な一瞬を、あなたの手提げに。\nここに並ぶ記憶は、すべて0円です。</string>
+    <string name="welcome_body">誰かの大切な一瞬を、あなたのカートに。\nここに並ぶ記憶は、すべて0円です。</string>
     <string name="open">入店する</string>
     <string name="rules">利用ルール</string>
     <string name="rules_body">本人の許可のない個人情報や、他の人の顔が分かる写真・声は載せないでください。\n\n誹謗中傷や、権利を侵害する投稿は禁止です。通報により投稿が非表示になることがあります。\n\n記憶はすべて0円。何人が手に取っても、投稿した人の手元に残ります。\n\n写真と音声は公開され、URLを知っている方は誰でも閲覧できます。</string>
@@ -49,7 +49,7 @@
     <string name="recent">最近の検索</string>
     <string name="empty">まだ記憶が並んでいません</string>
     <string name="no_matches">一致する記憶が見つかりませんでした</string>
-    <string name="empty_bag">手に取った記憶がここに並びます</string>
+    <string name="empty_cart">カートはまだ空です。気になる記憶を手に取ってみましょう。</string>
     <string name="arrivals">NEW ARRIVALS</string>
     <string name="popular_en">MOST PICKED</string>
     <string name="review">確認中</string>
@@ -91,7 +91,7 @@
     <string name="category_label">カテゴリ</string>
     <string name="category">カテゴリを選択（必須）</string>
     <string name="year">いつの記憶（1900〜2100年）</string>
-    <string name="own_pick">自分の記憶は手提げに入れられません</string>
+    <string name="own_pick">自分の記憶はカートに入れられません</string>
     <string name="too_large">ファイルが2MBを超えています。別の写真や音声をお試しください。</string>
     <string name="location">場所（40文字まで）</string>
     <string name="tags">タグ（スペース区切り・5個まで）</string>
@@ -107,7 +107,7 @@
     <string name="take">手に取る（¥0）</string>
     <string name="taken">手に取りました</string>
     <string name="return_item">棚に戻す</string>
-    <string name="purchase">お買い上げありがとうございました</string>
+    <string name="purchase">記憶をカートに入れました</string>
     <string name="report">通報</string>
     <string name="report_title">この記憶を通報</string>
     <string name="send_report">通報する</string>

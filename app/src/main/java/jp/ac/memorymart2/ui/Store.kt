@@ -17,6 +17,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +48,7 @@ import kotlinx.serialization.Serializable
 
 enum class Tab(val label: Int) {
     Home(R.string.home), Search(R.string.search), Put(R.string.place_memory),
-    Bag(R.string.bag), Me(R.string.me)
+    Cart(R.string.cart), Me(R.string.me)
 }
 
 @Composable
@@ -242,6 +245,11 @@ fun MemoryMartBottomBar(active: Tab, haze: HazeState? = null, select: (Tab) -> U
 
 @Composable
 fun Glyph(tab: Tab, color: Color = Ink, filled: Boolean = false, sizeDp: Dp = 24.dp) {
+    if (tab == Tab.Cart) {
+        Icon(if (filled) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
+            null, Modifier.size(sizeDp), tint = color)
+        return
+    }
     Canvas(Modifier.size(sizeDp)) {
         val u = size.width / 24
         val stroke = Stroke(1.65f*u, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -260,23 +268,7 @@ fun Glyph(tab: Tab, color: Color = Ink, filled: Boolean = false, sizeDp: Dp = 24
                 line(15,15,21,21)
             }
             Tab.Put -> { line(4,12,20,12); line(12,4,12,20) }
-            Tab.Bag -> {
-                if (filled) drawPath(Path().apply {
-                    moveTo(3*u,9*u)
-                    lineTo(21*u,9*u)
-                    lineTo(18*u,20*u)
-                    lineTo(6*u,20*u)
-                    close()
-                }, color)
-                line(3, 9, 21, 9)
-                line(3, 9, 6, 20)
-                line(6, 20, 18, 20)
-                line(18, 20, 21, 9)
-                line(6, 9, 10, 3)
-                line(18, 9, 14, 3)
-                line(10, 13, 10, 16)
-                line(14, 13, 14, 16)
-            }
+            Tab.Cart -> Unit
             Tab.Me -> {
                 drawCircle(color,4*u,point(12,7),style = if (filled) Fill else stroke)
                 drawArc(color,180f,180f,false,point(4,14),Size(16*u,14*u),style = if (filled) Fill else stroke)

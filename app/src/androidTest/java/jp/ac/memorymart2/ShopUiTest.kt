@@ -62,12 +62,12 @@ class ShopUiTest {
 
     @Test
     fun listingOpensOverTheCurrentTabAndCloses() {
-        compose.onNodeWithText("手提げ").performClick().assertIsSelected()
+        compose.onNodeWithText("カート").performClick().assertIsSelected()
         compose.onNodeWithText("置く").performClick()
         compose.onNodeWithText("置く").assertDoesNotExist()
         compose.onNodeWithText("戻る").assertIsDisplayed().performClick()
         compose.onNodeWithText("戻る").assertDoesNotExist()
-        compose.onNodeWithText("手提げ").assertIsSelected()
+        compose.onNodeWithText("カート").assertIsSelected()
     }
 
     @Test

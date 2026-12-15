@@ -33,6 +33,8 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (selected) {
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp),verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Tab.Cart, Primary, filled = true)
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.taken),Modifier.weight(1f).border(1.dp, Primary, ControlShape).padding(14.dp),
                     color = Primary, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold)
                 TextButton({

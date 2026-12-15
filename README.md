@@ -1,6 +1,6 @@
 # MemoryMart
 
-記憶を手に取れる、展示向けの Android アプリです。匿名で入店し、写真・文章・声で思い出を出品できます。価格はすべて ¥0 です。同じ記憶を何人でも手提げに入れられます。
+記憶を手に取れる、展示向けの Android アプリです。匿名で入店し、写真・文章・声で思い出を出品できます。価格はすべて ¥0 です。同じ記憶を何人でもカートに入れられます。
 
 ## Supabase の準備
 
@@ -33,7 +33,7 @@ Gradle が初回の依存取得に利用する Google Maven、Maven Central、Gr
 
 ### Supabase の端末テスト
 
-**展示本番の環境には実行しないでください。** 専用の空のプロジェクトで初期値を使い、テスト端末を1台だけ接続します。通常のテストではスキップします。次のコマンドは実際に匿名ユーザーを4名作り、WebP の表紙・サムネイル・追加写真をアップロードします。検索、手提げ、通報、削除までテストし、終了時にテストユーザーの削除を試みます。強制終了や通信失敗時は Auth と Storage に残っていないか確認してください。
+**展示本番の環境には実行しないでください。** 専用の空のプロジェクトで初期値を使い、テスト端末を1台だけ接続します。通常のテストではスキップします。次のコマンドは実際に匿名ユーザーを4名作り、WebP の表紙・サムネイル・追加写真をアップロードします。検索、カート、通報、削除までテストし、終了時にテストユーザーの削除を試みます。強制終了や通信失敗時は Auth と Storage に残っていないか確認してください。
 
 ```powershell
 .\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.martIntegration=true" "-Pandroid.testInstrumentationRunnerArguments.class=jp.ac.memorymart2.SupabaseFlowTest"
