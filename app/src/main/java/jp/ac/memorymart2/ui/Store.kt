@@ -12,8 +12,6 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import dev.chrisbanes.haze.*
 import dev.chrisbanes.haze.blur.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -38,10 +36,10 @@ import androidx.navigation.compose.*
 import androidx.navigation.toRoute
 import jp.ac.memorymart2.R
 import jp.ac.memorymart2.ui.theme.*
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable data object Shop
+@Serializable data object Post
 @Serializable data class Detail(val id: String)
 @Serializable data class Editor(val id: String)
 @Serializable data class Receipt(val id: String, val title: String)
@@ -73,7 +71,6 @@ fun Store(model: MartModel) {
             model.message.value = null
         }
     }
-    var creating by rememberSaveable(session is Session.Ready) { mutableStateOf(false) }
     AppFrame {
         val user = session as? Session.Ready
         if (user == null) Welcome(model, session)
@@ -84,25 +81,22 @@ fun Store(model: MartModel) {
             NavHost(nav, startDestination = Shop, enterTransition = { fadeIn(tween(220)) },
                 exitTransition = { fadeOut(tween(200)) }) {
                 composable<Shop> {
-                    val create = { creating = true }
-                    ShopFrame(tab, { tab = it }, create, creating,
-                        transition.targetState == EnterExitState.Visible) {
+                    val create: () -> Unit = { nav.navigate(Post) { launchSingleTop = true } }
+                    ShopFrame(tab, { tab = it }, create, transition.targetState == EnterExitState.Visible) {
                         Shelf(model, user, tab,
                             search = { tab = Tab.Search },
                             open = { nav.navigate(Detail(it)) },
                             create = create)
                     }
-                    if (creating) {
-                        val busy by model.busy.collectAsStateWithLifecycle()
-                        PostSheet(busy, model::touch, { creating = false }) { close ->
-                            Box {
-                                ComposePost(model, user, null, close) { id, title ->
-                                    creating = false
-                                    nav.navigate(Receipt(id, title))
-                                }
-                                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
-                            }
-                        }
+                }
+                composable<Post>(
+                    enterTransition = { slideInVertically(tween(300)) { it } },
+                    exitTransition = { slideOutVertically(tween(300)) { it } }
+                ) { entry ->
+                    ComposePost(model, user, null, {
+                        if (nav.currentBackStackEntry == entry) back()
+                    }) { id, title ->
+                        nav.navigate(Receipt(id, title)) { popUpTo<Post> { inclusive = true } }
                     }
                 }
                 composable<Detail> {
@@ -124,35 +118,7 @@ fun Store(model: MartModel) {
             }
             IdleDialog(model)
         }
-        if (!creating) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).imePadding().padding(bottom = 78.dp))
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PostSheet(busy: Boolean, touch: () -> Unit, dismiss: () -> Unit,
-                       content: @Composable (close: () -> Unit) -> Unit) {
-    val locked by rememberUpdatedState(busy)
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true,
-        confirmValueChange = { it != SheetValue.Hidden || !locked })
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = { if (!locked) dismiss() },
-        contentWindowInsets = { WindowInsets(0) }, sheetState = state, shape = SheetShape, containerColor = Paper,
-        modifier = Modifier.fillMaxHeight(.94f).pointerInput(Unit) {
-            // The sheet has its own window and bypasses Activity.onUserInteraction.
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                touch()
-            }
-        }
-    ) {
-        content {
-            if (!locked) scope.launch {
-                state.hide()
-                if (!state.isVisible) dismiss()
-            }
-        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).imePadding().padding(bottom = 78.dp))
     }
 }
 
@@ -161,7 +127,7 @@ val LocalBarHeight = compositionLocalOf { BarHeight }
 
 @Composable
 internal fun ShopFrame(tab: Tab, select: (Tab) -> Unit, create: () -> Unit,
-                       creating: Boolean = false, active: Boolean = true, content: @Composable () -> Unit) {
+                       active: Boolean = true, content: @Composable () -> Unit) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val dismissOnBlank = if (tab == Tab.Search) Modifier.pointerInput(focus, keyboard) {
@@ -178,17 +144,14 @@ internal fun ShopFrame(tab: Tab, select: (Tab) -> Unit, create: () -> Unit,
             .then(dismissOnBlank).imePadding()) {
             CompositionLocalProvider(LocalBarHeight provides height) { content() }
         }
-        // Remove immediately, including during the dialog's first and last frames.
-        if (!creating) {
-            val visible = remember { MutableTransitionState(false) }
-            visible.targetState = active
-            AnimatedVisibility(visible, Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(tween(200)) { it } + fadeIn(tween(200)),
-                exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200))) {
-                MemoryMartBottomBar(tab, if (glass) haze else null) {
-                    focus.clearFocus()
-                    if (it == Tab.Put) create() else select(it)
-                }
+        val visible = remember { MutableTransitionState(false) }
+        visible.targetState = active
+        AnimatedVisibility(visible, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(200)) { it } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200))) {
+            MemoryMartBottomBar(tab, if (glass) haze else null) {
+                focus.clearFocus()
+                if (it == Tab.Put) create() else select(it)
             }
         }
     }

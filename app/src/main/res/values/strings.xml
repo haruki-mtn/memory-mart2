@@ -96,7 +96,10 @@
     <string name="location">場所（40文字まで）</string>
     <string name="tags">タグ（スペース区切り・5個まで）</string>
     <string name="note">個人情報や、他の人の顔が分かる写真は載せないでください。</string>
-    <string name="submit">出品する</string>
+    <string name="post_title">記憶を置く</string>
+    <string name="discard_media">入力中の写真・音声は保存されません。閉じますか？</string>
+    <string name="keep_editing">続ける</string>
+    <string name="submit">投稿</string>
     <string name="posting">保存しています…</string>
     <string name="thanks">ありがとうございました</string>
     <string name="view">記憶を見る</string>

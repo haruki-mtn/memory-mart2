@@ -10,6 +10,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -37,7 +43,6 @@ fun ComposePost(model: MartModel, user: Session.Ready, id: String?, back: () -> 
     val busy by model.busy.collectAsStateWithLifecycle()
     val repo = model.repo
     var retry by remember { mutableIntStateOf(0) }
-    // A new sheet shares the shop's navigation entry. Load a fresh draft on every open.
     val state by produceState<UiState<Draft>>(UiState.Loading, id, retry) {
         value = UiState.Loading
         value = attempt {
@@ -52,34 +57,64 @@ fun ComposePost(model: MartModel, user: Session.Ready, id: String?, back: () -> 
             { UiState.Error(failure(it)) })
     }
     val scroll = rememberScrollState()
-    BackHandler(busy) {}
-    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        Header(if (id == null) R.string.put else R.string.edit, back, enabled = !busy)
+    val media = remember { PostMedia() }
+    Column(Modifier.fillMaxSize().background(Paper).navigationBarsPadding().imePadding()) {
+        if (id == null) PostHeader(media.hasSelection, busy, back)
+        else {
+            BackHandler(busy) {}
+            Header(R.string.edit, back, enabled = !busy)
+        }
         if (scroll.canScrollBackward) Hairline()
         when (val result = state) {
             UiState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             UiState.Empty -> Feedback(R.string.limit)
             is UiState.Error -> Feedback(result.reason) { retry++ }
-            is UiState.Content -> PostForm(scroll,model,id,result.data,done)
+            is UiState.Content -> PostForm(scroll,model,id,result.data,media,done)
         }
     }
 }
 
+private class PostMedia {
+    var cover by mutableStateOf<Uri?>(null)
+    var extras by mutableStateOf(emptyList<Uri>())
+    var voice by mutableStateOf<Voice?>(null)
+    val hasSelection get() = cover != null || extras.isNotEmpty() || voice != null
+}
+
 @Composable
-private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: String?, initial: Draft, done: (String,String) -> Unit) {
+internal fun PostHeader(hasMedia: Boolean, busy: Boolean, back: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    fun close() {
+        if (busy) return
+        if (hasMedia) confirm = true else back()
+    }
+    BackHandler { close() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(::close, enabled = !busy) {
+            Icon(Icons.Filled.Close, stringResource(R.string.close))
+        }
+        Text(stringResource(R.string.post_title), style = Heading)
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        text = { Text(stringResource(R.string.discard_media)) },
+        confirmButton = { TextButton({ confirm = false; back() }) { Text(stringResource(R.string.close)) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.keep_editing)) } }
+    )
+}
+
+@Composable
+private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: String?, initial: Draft, media: PostMedia, done: (String,String) -> Unit) {
     val context = LocalContext.current
     val repo = model.repo
     val busy by model.busy.collectAsStateWithLifecycle()
     var data by remember { mutableStateOf(initial) }
-    var cover by remember { mutableStateOf<Uri?>(null) }
-    var extras by remember { mutableStateOf(emptyList<Uri>()) }
-    var voice by remember { mutableStateOf<Voice?>(null) }
     var recording by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     val max = repo.limits.max_extra_images.coerceIn(0,4)
-    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) cover = it }
+    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) media.cover = it }
     val pickMany = rememberLauncherForActivityResult(PickMultipleVisualMedia(max.coerceAtLeast(2))) {
-        extras = (extras+it).distinct().take(max)
+        media.extras = (media.extras+it).distinct().take(max)
     }
     val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
     fun change(value: Draft) {
@@ -99,24 +134,24 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
             Text(stringResource(R.string.cover), style = SectionStyle)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(104.dp).clip(ImageShape)) {
-                    if (cover == null) DefaultCover(data.category, Modifier.fillMaxSize())
-                    else AsyncImage(cover, stringResource(R.string.cover), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (media.cover == null) DefaultCover(data.category, Modifier.fillMaxSize())
+                    else AsyncImage(media.cover, stringResource(R.string.cover), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Column {
                     SecondaryButton({ pick.launch(request) }) { Text(stringResource(R.string.choose)) }
-                    AnimatedVisibility(cover != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
-                        SecondaryButton({ cover = null }) { Text(stringResource(R.string.remove)) }
+                    AnimatedVisibility(media.cover != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+                        SecondaryButton({ media.cover = null }) { Text(stringResource(R.string.remove)) }
                     }
                 }
             }
             Text(stringResource(R.string.cover_hint), color = Muted, style = Caption)
             if (max > 0) {
                 Hairline()
-                Text(stringResource(R.string.extras, extras.size, max), style = SectionStyle)
+                Text(stringResource(R.string.extras, media.extras.size, max), style = SectionStyle)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(extras, key = { it.toString() }) { uri ->
+                    items(media.extras, key = { it.toString() }) { uri ->
                         Box(Modifier.size(96.dp).clip(ImageShape).clickable(role = Role.Button) {
-                            extras = extras - uri
+                            media.extras = media.extras - uri
                         }) {
                             AsyncImage(uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Text(stringResource(R.string.remove), Modifier.align(Alignment.BottomCenter)
@@ -124,7 +159,7 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
                                 style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                         }
                     }
-                    if (extras.size < max) item {
+                    if (media.extras.size < max) item {
                         Box(Modifier.size(96.dp).clip(ImageShape).drawBehind {
                             val radius = ImageRadius.toPx()
                             drawRoundRect(Line, cornerRadius = CornerRadius(radius),
@@ -152,8 +187,8 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
         }
         if (id == null) Panel {
             Hairline()
-            VoiceInput(repo.limits.audio_max_seconds, voice, recording) { audio, on ->
-                voice = audio
+            VoiceInput(repo.limits.audio_max_seconds, media.voice, recording) { audio, on ->
+                media.voice = audio
                 recording = on
             }
         }
@@ -167,9 +202,9 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
             model.action {
                 val memoryId = if (id == null) {
                     model.finishSaving()
-                    val created = repo.publish(context.contentResolver,data,cover,extras,voice) { progress = it }
+                    val created = repo.publish(context.contentResolver,data,media.cover,media.extras,media.voice) { progress = it }
                     attempt { repo.saveDraft(null) }
-                    voice?.file?.delete()
+                    media.voice?.file?.delete()
                     created
                 } else {
                     repo.edit(id,data)
@@ -184,8 +219,15 @@ private fun ColumnScope.PostForm(scroll: ScrollState, model: MartModel, id: Stri
 
 @Composable
 fun Field(value: String, label: Int, max: Int, lines: Int = 1, change: (String) -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, imeBottom) {
+        if (focused && imeBottom > 0) requester.bringIntoView()
+    }
     OutlinedTextField(value,{ if (it.characters() <= max) change(it) },
-        Modifier.fillMaxWidth(), singleLine = lines == 1, minLines = lines,
+        Modifier.fillMaxWidth().bringIntoViewRequester(requester).onFocusChanged { focused = it.isFocused },
+        singleLine = lines == 1, minLines = lines,
         label = { Text(stringResource(label), style = Caption) }, shape = ControlShape, colors = fieldColors())
 }
 

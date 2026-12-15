@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -22,7 +23,6 @@ import jp.ac.memorymart2.data.*
 import jp.ac.memorymart2.ui.theme.*
 import kotlinx.coroutines.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boolean,Int) -> Unit) {
     val haptic = LocalHapticFeedback.current
@@ -77,36 +77,34 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
         }
     }
     if (show) {
-        val receipt = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         LaunchedEffect(Unit) {
             delay(2300)
-            receipt.hide()
             show = false
         }
-        ModalBottomSheet(onDismissRequest = { show = false }, sheetState = receipt,
-            contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = Paper) {
-            Box(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Slip(row.title, R.string.purchase)
+        Dialog(onDismissRequest = { show = false }) {
+            Surface(shape = DialogShape, color = Paper) {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    Slip(row.title, R.string.purchase)
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Report(model: MartModel,id: String,back: () -> Unit) {
-    var sheet by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
     val busy by model.busy.collectAsStateWithLifecycle()
-    SecondaryButton({ sheet = true }) { Text(stringResource(R.string.report),color = Muted) }
-    if (sheet) ModalBottomSheet(onDismissRequest = { if (!busy) sheet = false },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true,
-            confirmValueChange = { it != SheetValue.Hidden || !model.busy.value }),
-        contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = Paper) {
+    SecondaryButton({ showReport = true }) { Text(stringResource(R.string.report),color = Muted) }
+    if (showReport) Dialog(onDismissRequest = { if (!busy) showReport = false }) {
         var reason by remember { mutableStateOf("") }
         var more by remember { mutableStateOf("") }
-        Column(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Column(Modifier.imePadding().clip(DialogShape).background(Paper).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.report_title),style = Heading)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.report_title), Modifier.weight(1f), style = Heading)
+                TextButton({ showReport = false }, enabled = !busy) { Text(stringResource(R.string.close)) }
+            }
             mapOf("inappropriate" to R.string.inappropriate,"privacy" to R.string.personal,
                 "spam" to R.string.spam,"other" to R.string.other).forEach { (code,label) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(ControlShape)
@@ -123,7 +121,7 @@ fun Report(model: MartModel,id: String,back: () -> Unit) {
             PrimaryButton(R.string.send_report,reason.isNotEmpty() && !busy) {
                 model.action {
                     model.message.value = model.repo.report(id,reason,more)
-                    sheet = false
+                    showReport = false
                     back()
                 }
             }

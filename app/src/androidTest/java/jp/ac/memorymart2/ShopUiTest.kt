@@ -23,7 +23,7 @@ import org.junit.Test
 class ShopUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Volatile private var sheetIme = false
+    @Volatile private var postIme = false
 
     @OptIn(ExperimentalLayoutApi::class)
     @Before
@@ -39,18 +39,18 @@ class ShopUiTest {
                 var tab by remember { mutableStateOf(Tab.Home) }
                 var creating by remember { mutableStateOf(false) }
                 AppFrame {
-                    ShopFrame(tab, { tab = it }, { creating = true }, creating) {
+                    if (!creating) ShopFrame(tab, { tab = it }, { creating = true }) {
                         if (tab == Tab.Search) Column {
                             var term by remember { mutableStateOf("") }
                             SearchField(term) { term = it }
                             LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize().testTag("results")) {}
                         }
                     }
-                    if (creating) PostSheet(false, {}, { creating = false }) { close ->
+                    else {
                         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
                             val ime = WindowInsets.isImeVisible
-                            SideEffect { sheetIme = ime }
-                            Header(R.string.put, close)
+                            SideEffect { postIme = ime }
+                            PostHeader(false, false) { creating = false }
                             var title by remember { mutableStateOf("") }
                             Field(title, R.string.title, 40) { title = it }
                         }
@@ -65,8 +65,8 @@ class ShopUiTest {
         compose.onNodeWithText("カート").performClick().assertIsSelected()
         compose.onNodeWithText("置く").performClick()
         compose.onNodeWithText("置く").assertDoesNotExist()
-        compose.onNodeWithText("戻る").assertIsDisplayed().performClick()
-        compose.onNodeWithText("戻る").assertDoesNotExist()
+        compose.onNodeWithContentDescription("閉じる").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("閉じる").assertDoesNotExist()
         compose.onNodeWithText("カート").assertIsSelected()
     }
 
@@ -74,9 +74,9 @@ class ShopUiTest {
     fun listingKeepsNavigationHiddenWhileTyping() {
         compose.onNodeWithText("置く").performClick()
         compose.onNode(hasSetTextAction()).performClick().performTextInput("旅")
-        compose.waitUntil(10000) { sheetIme }
+        compose.waitUntil(10000) { postIme }
         compose.onNodeWithText("置く").assertDoesNotExist()
-        compose.onNodeWithText("戻る").performClick()
+        compose.onNodeWithContentDescription("閉じる").performClick()
         compose.onNodeWithText("置く").assertIsDisplayed()
     }
 

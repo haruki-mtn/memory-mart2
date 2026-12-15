@@ -61,7 +61,6 @@ private val MartType = Typography(
 
 val ControlShape = RoundedCornerShape(8.dp)
 val DialogShape = RoundedCornerShape(12.dp)
-val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 private val MartColors = lightColorScheme(
     primary = Primary, onPrimary = Paper, primaryContainer = PrimaryContainer, onPrimaryContainer = Ink,
