@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.*
@@ -35,17 +37,17 @@ fun Account(model: MartModel, user: Session.Ready, posts: Int?) {
             Text(user.name, style = MaterialTheme.typography.titleLarge)
             stats?.let { Text(stringResource(R.string.stats, it.first, it.second), color = Muted,
                 style = MaterialTheme.typography.bodyMedium) }
-            SecondaryButton({ name = user.name; dialog = R.string.rename }) {
-                Text(stringResource(R.string.rename))
-            }
         }
-        Column(Modifier.fillMaxWidth().panel()) {
-            listOf(R.string.about, R.string.rules, R.string.end).forEachIndexed { index, id ->
-                if (index > 0) HorizontalDivider(color = Line)
+        Column(Modifier.fillMaxWidth()) {
+            listOf(R.string.rename, R.string.about, R.string.rules, R.string.end).forEachIndexed { index, id ->
+                if (index > 0) Hairline()
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                    if (id == R.string.rename) name = user.name
                     erase = false
                     dialog = id
-                }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                }.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AccountIcon(id)
+                    Spacer(Modifier.width(16.dp))
                     Text(stringResource(id), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                         color = if (id == R.string.end) Alert else Ink)
                     Chevron()
@@ -123,4 +125,35 @@ fun OwnerActions(model: MartModel, row: Memory, back: () -> Unit, edit: () -> Un
                 }
             }) { Text(stringResource(R.string.delete)) }
         },dismissButton = { SecondaryButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+
+@Composable
+private fun AccountIcon(id: Int) {
+    if (id == R.string.rename) return Glyph(Tab.Me, Muted)
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.width / 24
+        val color = if (id == R.string.end) Alert else Muted
+        fun line(a: Int, b: Int, c: Int, d: Int) =
+            drawLine(color, Offset(a*u,b*u), Offset(c*u,d*u), 1.6f*u)
+        when (id) {
+            R.string.about -> {
+                drawCircle(color, 9*u, style = Stroke(1.6f*u))
+                drawCircle(color, u, Offset(12*u,8*u))
+                line(12,11,12,17)
+            }
+            R.string.rules -> for (y in listOf(6,12,18)) {
+                line(3,y,5,y)
+                line(8,y,21,y)
+            }
+            else -> {
+                line(4,4,4,20)
+                line(4,4,12,4)
+                line(4,20,12,20)
+                line(9,12,21,12)
+                line(16,7,21,12)
+                line(16,17,21,12)
+            }
+        }
+    }
 }

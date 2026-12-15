@@ -16,6 +16,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
@@ -31,6 +36,7 @@ import kotlinx.coroutines.delay
 @Composable
 private fun clock(ms: Int) = stringResource(R.string.clock,ms / 60000,ms / 1000 % 60)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerCard(source: String, duration: Int) {
     val context = LocalContext.current
@@ -65,9 +71,9 @@ fun PlayerCard(source: String, duration: Int) {
             delay(200)
         }
     }
-    Row(Modifier.fillMaxWidth().background(Mist, ControlShape).border(1.dp, Line, ControlShape).padding(8.dp),
+    Row(Modifier.fillMaxWidth().background(Mist, ControlShape).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        SolidButton({
+        FilledIconButton(onClick = {
             failed = false
             try {
                 val current = player ?: ExoPlayer.Builder(context).build().also {
@@ -84,9 +90,22 @@ fun PlayerCard(source: String, duration: Int) {
                 failed = true
                 playing = false
             }
-        }) { Text(stringResource(if (playing) R.string.pause else R.string.play)) }
+        }, modifier = Modifier.size(40.dp), shape = CircleShape) {
+            val label = stringResource(if (playing) R.string.pause else R.string.play)
+            Canvas(Modifier.size(20.dp).semantics { contentDescription = label }) {
+                val u = size.width / 20
+                if (playing) for (x in listOf(4,12)) drawRect(Paper, Offset(x*u,3*u), Size(4*u,14*u))
+                else drawPath(Path().apply {
+                    moveTo(5*u,2*u)
+                    lineTo(17*u,10*u)
+                    lineTo(5*u,18*u)
+                    close()
+                }, Paper)
+            }
+        }
         Slider(position.toFloat(),{ position = it.toInt(); player?.seekTo(position.toLong()) },
-            Modifier.weight(1f).padding(horizontal = 8.dp),valueRange = 0f..duration.coerceAtLeast(1).toFloat())
+            Modifier.weight(1f).padding(horizontal = 8.dp),valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+            track = { SliderDefaults.Track(it, Modifier.height(3.dp)) })
         Text(clock(duration-position),Modifier.padding(6.dp),fontFamily = FontFamily.Monospace)
     }
     if (failed) Feedback(R.string.audio_error)
@@ -181,15 +200,15 @@ fun VoiceInput(limit: Int, voice: Voice?, recording: Boolean, update: (Voice?,Bo
     if (voice != null) PlayerCard(Uri.fromFile(voice.file).toString(),voice.ms)
     Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (recording) {
-            CircularProgressIndicator(progress = { elapsed/(limit*1000f) },color = Alert)
+            CircularProgressIndicator(progress = { elapsed/(limit*1000f) },color = PrimaryBright, strokeWidth = 3.dp)
             Text(clock(elapsed))
             SecondaryButton({ stop() }) { Text(stringResource(R.string.stop),color = Alert) }
         } else {
-            SecondaryButton({
+            Button(onClick = {
                 if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                     begin() else permission.launch(Manifest.permission.RECORD_AUDIO)
-            },Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(if (voice == null) R.string.record else R.string.again))
+            }, modifier = Modifier.size(56.dp), shape = CircleShape, contentPadding = PaddingValues(0.dp), elevation = null) {
+                Text(stringResource(if (voice == null) R.string.record else R.string.again), style = TagStyle)
             }
             if (voice != null) SecondaryButton({ voice.file.delete(); update(null,false) }) {
                 Text(stringResource(R.string.delete), color = Alert)

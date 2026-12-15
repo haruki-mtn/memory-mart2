@@ -35,60 +35,72 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
     val own = row?.author_id == user.id
     var selected by remember(record) { mutableStateOf(record?.picked == true) }
     var count by remember(record) { mutableIntStateOf(row?.pickup_count ?: 0) }
+    val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Header(R.string.detail,back) {
             if (row != null && !own) Report(model,id,back)
         }
+        if (scroll.canScrollBackward) Hairline()
         if (record == null || row == null) {
             val error = state as? UiState.Error
             if (error != null) Feedback(error.reason) { load() }
             else CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             return@Column
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val photos = listOf(row.cover_path) + row.memory_images.sortedBy { it.position }.map { it.path }
             val pager = rememberPagerState { photos.size }
             val position = stringResource(R.string.page_no,pager.currentPage + 1,photos.size)
-            Box(Modifier.panel()) {
+            Box {
                 HorizontalPager(pager,Modifier.fillMaxWidth().aspectRatio(1f)
                     .semantics { stateDescription = position }) { index ->
                     Cover(model.repo,row,photos[index],Modifier.fillMaxSize(),fit = true)
                 }
-                if (photos.size > 1) Row(Modifier.align(Alignment.BottomCenter).padding(14.dp)
-                    .background(Shade,CircleShape).padding(9.dp),horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (photos.size > 1) Row(Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     repeat(photos.size) {
                         Box(Modifier.size(if (it == pager.currentPage) 14.dp else 6.dp,6.dp)
-                            .background(if (it == pager.currentPage) Paper else Muted,CircleShape))
+                            .background(Ink.copy(.18f), CircleShape).padding(1.dp)
+                            .background(Paper.copy(if (it == pager.currentPage) 1f else .72f), CircleShape))
                     }
                 }
             }
-            Panel {
-                Text(row.title, style = MaterialTheme.typography.headlineSmall)
-                Text(row.profiles.nickname, color = Muted, style = MaterialTheme.typography.bodyMedium)
-                HorizontalDivider(color = Line)
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.price), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.price), style = PriceStyle)
                     Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.count, count), color = Muted, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.count, count), color = Muted)
                 }
-                val year = row.memory_year?.let { stringResource(R.string.year_display, it) }
-                Text(listOfNotNull(row.category, year, row.place).joinToString("  /  "),
-                    color = Muted, style = MaterialTheme.typography.bodyMedium)
+                Text(row.title, style = Heading)
+                Text(row.profiles.nickname, color = Muted)
+                InfoRow(R.string.category_label, row.category)
+                row.memory_year?.let { InfoRow(R.string.year_label, stringResource(R.string.year_display, it)) }
+                row.place?.let { InfoRow(R.string.place_label, it) }
+                InfoRow(R.string.date, OffsetDateTime.parse(row.created_at)
+                    .atZoneSameInstant(ZoneId.systemDefault()).toLocalDate().toString())
                 if (row.audio_path != null) PlayerCard(model.repo.url(row.audio_path), row.audio_duration_ms ?: 0)
-                if (row.body.isNotBlank()) Text(row.body, lineHeight = 28.sp)
+                if (row.body.isNotBlank()) Text(row.body)
                 if (row.tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.tags.forEach { Text(stringResource(R.string.tag_display, it), color = Muted) }
                 }
-                Text(stringResource(R.string.date,
-                    OffsetDateTime.parse(row.created_at).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate()),
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
-        HorizontalDivider(color = Line)
+        Hairline()
         Box(Modifier.background(Paper).padding(16.dp)) {
             if (own) OwnerActions(model,row,back) { edit(row.id) }
             else PickupActions(model,row,selected) { value,number -> selected = value; count = number }
         }
+    }
+}
+
+
+@Composable
+private fun InfoRow(label: Int, value: String) {
+    Hairline()
+    Row(Modifier.fillMaxWidth()) {
+        Text(stringResource(label), Modifier.weight(1f), color = Muted)
+        Text(value, Modifier.weight(2f))
     }
 }

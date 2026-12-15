@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import jp.ac.memorymart2.R
 import jp.ac.memorymart2.ui.theme.*
 
-fun Modifier.panel() = background(Paper)
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(),
@@ -82,9 +81,9 @@ fun Chevron() {
 @Composable
 fun Header(title: Int, back: () -> Unit, enabled: Boolean = true,
            extra: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        SecondaryButton(back, enabled = enabled) { Text(stringResource(R.string.back)) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(back, enabled = enabled) { Text(stringResource(R.string.back)) }
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         extra()
     }

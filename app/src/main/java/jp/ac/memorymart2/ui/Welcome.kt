@@ -17,7 +17,7 @@ import jp.ac.memorymart2.ui.theme.*
 
 @Composable
 fun Brand() {
-    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = Ink)
+    Text(stringResource(R.string.app_name), style = BrandStyle, color = Ink)
 }
 
 @Composable
@@ -32,10 +32,11 @@ fun Welcome(model: MartModel, state: Session) {
         if (!busy && state != Session.Loading && state !is Session.CleanupError)
             model.session.value = Session.Welcome
     }
-    Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+    Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Brand()
+            Spacer(Modifier.size(48.dp, 1.dp).background(Primary))
             Panel {
                 when (state) {
                     Session.Welcome -> {

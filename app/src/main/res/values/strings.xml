@@ -55,14 +55,16 @@
     <string name="review">確認中</string>
     <string name="voice">音声付き</string>
     <string name="count">%1$d人が手に取りました</string>
-    <string name="card_count">%1$d人が取得</string>
+    <string name="card_count">%1$d人</string>
     <string name="now">たった今</string>
     <string name="minutes">%1$d分前</string>
     <string name="hours">%1$d時間前</string>
     <string name="days">%1$d日前</string>
     <string name="detail">記憶の詳細</string>
     <string name="year_display">%1$d年の記憶</string>
-    <string name="date">投稿日　%1$s</string>
+    <string name="year_label">いつの記憶</string>
+    <string name="place_label">場所</string>
+    <string name="date">投稿日</string>
     <string name="tag_display">#%1$s</string>
     <string name="page_no">写真 %1$d / %2$d</string>
     <string name="clear">消去</string>
@@ -86,6 +88,7 @@
     <string name="remove">写真を外す</string>
     <string name="title">タイトル（必須・40文字まで）</string>
     <string name="body">本文（1000文字まで）</string>
+    <string name="category_label">カテゴリ</string>
     <string name="category">カテゴリを選択（必須）</string>
     <string name="year">いつの記憶（1900〜2100年）</string>
     <string name="own_pick">自分の記憶は手提げに入れられません</string>

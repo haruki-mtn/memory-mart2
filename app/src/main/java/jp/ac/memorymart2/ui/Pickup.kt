@@ -33,10 +33,9 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (selected) {
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp),verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Tab.Bag)
-                Text(stringResource(R.string.taken),Modifier.weight(1f).padding(start = 8.dp),
-                    color = Ink,fontWeight = FontWeight.Bold)
-                SecondaryButton({
+                Text(stringResource(R.string.taken),Modifier.weight(1f).border(1.dp, Primary, ControlShape).padding(14.dp),
+                    color = Primary, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold)
+                TextButton({
                     model.action {
                         update(false,(count-1).coerceAtLeast(0))
                         attempt { model.repo.putBack(row.id) }.onFailure {
@@ -45,7 +44,7 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
                         }
                         count = (count-1).coerceAtLeast(0)
                     }
-                },enabled = !busy) { Text(stringResource(R.string.return_item)) }
+                },enabled = !busy) { Text(stringResource(R.string.return_item), style = Caption) }
             }
         } else PrimaryButton(R.string.take,!busy) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -72,7 +71,7 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
             val f = flight.value
             Cover(model.repo,row,row.cover_thumb_path,Modifier.align(Alignment.Center)
                 .offset(x = -distance*f, y = (-120*(1-f)).dp)
-                .size((60-54*f).dp).graphicsLayer { rotationZ = 20f*f }.clip(RoundedCornerShape(6.dp)))
+                .size((60-54*f).dp).graphicsLayer { rotationZ = 20f*f }.clip(ImageShape))
         }
     }
     if (show) {
@@ -105,12 +104,12 @@ fun Report(model: MartModel,id: String,back: () -> Unit) {
         var more by remember { mutableStateOf("") }
         Column(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.report_title),fontWeight = FontWeight.Bold,fontSize = 20.sp)
+            Text(stringResource(R.string.report_title),style = Heading)
             mapOf("inappropriate" to R.string.inappropriate,"privacy" to R.string.personal,
                 "spam" to R.string.spam,"other" to R.string.other).forEach { (code,label) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(ControlShape)
-                    .background(if (reason == code) Mist else Paper)
-                    .border(1.dp, if (reason == code) Ink else Line, ControlShape)
+                    .background(if (reason == code) PrimaryContainer else Paper)
+                    .border(1.dp, if (reason == code) PrimaryContainerBorder else Line, ControlShape)
                     .selectable(reason == code, role = Role.RadioButton) { reason = code }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {

@@ -1,6 +1,10 @@
 package jp.ac.memorymart2.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -33,11 +37,17 @@ import jp.ac.memorymart2.ui.theme.*
 import kotlinx.coroutines.delay
 
 @Composable
-fun DefaultCover(category: String, modifier: Modifier) {
-    Box(modifier.background(Mist).padding(10.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize().border(1.dp, Line, ControlShape), contentAlignment = Alignment.Center) {
-            Text(category.ifEmpty { stringResource(R.string.cover) }, color = Muted,
-                fontSize = 18.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Medium)
+fun DefaultCover(category: String, modifier: Modifier, id: String = "") {
+    val seed = (category + "/" + id).hashCode().ushr(1)
+    Canvas(modifier.background(Covers[seed % Covers.size])) {
+        val unit = size.minDimension / 10
+        val line = 1.5.dp.toPx()
+        when (seed / Covers.size % 3) {
+            0 -> for (i in 1..4) drawCircle(PrimaryBright, i * unit, style = Stroke(line))
+            1 -> for (i in 0..6) drawLine(PrimaryBright,
+                Offset(unit * (1 + i), unit * 7), Offset(unit * (3 + i), unit * 3), line)
+            else -> for (i in 2..8) for (j in 2..8)
+                drawCircle(PrimaryBright, line, Offset(i * unit, j * unit))
         }
     }
 }
@@ -45,7 +55,7 @@ fun DefaultCover(category: String, modifier: Modifier) {
 @Composable
 fun Cover(repo: MartRepository, row: Memory, path: String?, modifier: Modifier, fit: Boolean = false) {
     var failed by remember(path) { mutableStateOf(false) }
-    if (path == null || failed) DefaultCover(row.category, modifier)
+    if (path == null || failed) DefaultCover(row.category, modifier, row.id)
     else AsyncImage(repo.url(path), row.title, modifier.background(Mist),
         contentScale = if (fit) ContentScale.Fit else ContentScale.Crop,
         onError = { failed = true })
@@ -62,29 +72,32 @@ fun Categories(value: String, includeAll: Boolean = true, select: (String) -> Un
 
 @Composable
 private fun Tile(repo: MartRepository, row: Memory, open: (String) -> Unit) {
-    Column(Modifier.panel().clickable(role = Role.Button) { open(row.id) }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            Cover(repo, row, row.cover_thumb_path, Modifier.fillMaxSize())
-            if (row.audio_path != null) Wave(Modifier.align(Alignment.TopEnd).padding(8.dp))
-            if (row.is_hidden) Text(stringResource(R.string.review),
-                Modifier.background(Alert).padding(6.dp), color = Paper)
+    val (time, n) = relative(row.created_at)
+    MemoryCard(row.title, row.profiles.nickname, stringResource(time, n), row.pickup_count,
+        row.audio_path != null, row.is_hidden, { open(row.id) }) {
+        Cover(repo, row, row.cover_thumb_path, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+fun MemoryCard(title: String, author: String, time: String, count: Int, audio: Boolean,
+               hidden: Boolean, open: () -> Unit, image: @Composable () -> Unit) {
+    Column(Modifier.clickable(role = Role.Button, onClick = open)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(ImageShape)) {
+            image()
+            PriceTag(Modifier.align(Alignment.BottomStart).padding(6.dp))
+            if (audio) Wave(Modifier.align(Alignment.BottomEnd).padding(8.dp))
+            if (hidden) Text(stringResource(R.string.review), Modifier.background(Alert).padding(6.dp), color = Paper)
         }
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(row.title, style = MaterialTheme.typography.titleMedium, minLines = 2,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val (time, n) = relative(row.created_at)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(row.profiles.nickname, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(time, n), color = Muted, style = MaterialTheme.typography.bodySmall)
-            }
-            HorizontalDivider(color = Line)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.price), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.card_count, row.pickup_count), Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
-                Chevron()
-            }
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(author, Modifier.weight(1f), style = Caption, color = Muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(time, color = Muted, style = Caption)
+            Glyph(Tab.Bag, Muted, sizeDp = 14.dp)
+            Text(stringResource(R.string.card_count, count), color = Muted, style = Caption)
         }
     }
 }
@@ -92,9 +105,14 @@ private fun Tile(repo: MartRepository, row: Memory, open: (String) -> Unit) {
 @Composable
 fun Wave(modifier: Modifier) {
     val desc = stringResource(R.string.voice)
-    Row(modifier.background(Shade, CircleShape).padding(8.dp).semantics { contentDescription = desc },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(6, 12, 16, 9, 5).forEach { Box(Modifier.size(2.dp, it.dp).background(Paper, CircleShape)) }
+    Canvas(modifier.size(22.dp).semantics { contentDescription = desc }) {
+        listOf(6,12,16,9,5).forEachIndexed { i, h ->
+            val x = (3 + 4*i).dp.toPx()
+            val a = Offset(x, center.y - h.dp.toPx()/2)
+            val b = Offset(x, center.y + h.dp.toPx()/2)
+            drawLine(Ink.copy(.3f), a, b, 3.dp.toPx(), StrokeCap.Round)
+            drawLine(Paper, a, b, 2.dp.toPx(), StrokeCap.Round)
+        }
     }
 }
 
@@ -150,36 +168,35 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
     LaunchedEffect(tab,query) { grid.scrollToItem(0) }
     val list = (state as? UiState.Content)?.data
     Column(Modifier.fillMaxSize().padding(top = 16.dp)) {
-        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             when (tab) {
                 Tab.Home -> {
-                    Brand()
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(ControlShape)
-                        .background(Paper).border(1.dp, Line, ControlShape)
+                    Row(Modifier.fillMaxWidth().height(40.dp).clip(ControlShape)
+                        .background(Mist)
                         .clickable(role = Role.Button, onClick = search).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Glyph(Tab.Search, Muted)
                         Text(stringResource(R.string.hint), Modifier.weight(1f).padding(horizontal = 10.dp),
                             color = Muted, style = MaterialTheme.typography.bodyMedium)
-                        Chevron()
                     }
                 }
                 Tab.Search -> SearchField(term) { term = it }
                 else -> Text(stringResource(tab.label), style = MaterialTheme.typography.headlineSmall)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        if (grid.canScrollBackward) Hairline()
         val bottom = LocalBarHeight.current + 16.dp
         PullToRefreshBox(list?.refreshing == true, { vm.load(repo, query, refresh = true) }, Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), state = grid,
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = bottom)) {
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom)) {
                 if (feed) item(span = { GridItemSpan(2) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AnimatedVisibility(searching && term.isEmpty() && history.isNotEmpty()) {
                             LazyRow(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                item { Text(stringResource(R.string.recent), color = Muted, fontSize = 12.sp) }
+                                item { Text(stringResource(R.string.recent), color = Muted, style = Caption) }
                                 items(history) { previous ->
                                     SecondaryButton({ term = previous }, Modifier.widthIn(max = 210.dp)) {
                                         Text(previous, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -189,7 +206,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                         }
                         Categories(category) { category = it }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { SectionLabel(if (popular) R.string.popular_en else R.string.arrivals) }
+                            Box(Modifier.weight(1f)) { if (!searching && !popular) SectionLabel(R.string.arrivals) }
                             Chip(stringResource(R.string.newest), !popular) { popular = false }
                             Chip(stringResource(R.string.popular), popular) { popular = true }
                         }
@@ -202,7 +219,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
                     Feedback(list.error) { vm.load(repo,query,more = list.next != null) }
                 }
                 when (val result = state) {
-                    UiState.Loading -> items(6) { Box(Modifier.aspectRatio(.8f).background(Mist,CardShape)) }
+                    UiState.Loading -> items(6) { Skeleton() }
                     UiState.Empty -> item(span = { GridItemSpan(2) }) {
                         Column(Modifier.padding(vertical = 30.dp)) {
                             Feedback(when {
@@ -228,4 +245,12 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
             }
         }
     }
+}
+
+
+@Composable
+private fun Skeleton() {
+    val alpha by rememberInfiniteTransition().animateFloat(.91f, 1f,
+        infiniteRepeatable(tween(1000), RepeatMode.Reverse))
+    Box(Modifier.aspectRatio(1f).background(Mist.copy(alpha), ImageShape))
 }
