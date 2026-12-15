@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 
 // HSL hue (degrees, previous → current). Paper is achromatic.
 // Mist 195 → 200, Line 200 → 205, Ink / Shade 201, Muted 200, InkMuted 201, Alert 0.
-// Primary / ChipText / PrimaryBright 188 → 192. Primary on Paper has 4.82:1 contrast.
+// Primary / PrimaryBright 188 → 192, ChipText 188 → 193. Primary on Paper has 4.82:1 contrast.
 // PrimaryContainer 190 → 194, PrimaryContainerBorder 190 → 195.
 // Covers: 193, 153 → 201, 42, 213, 164 → 200, 13.
 val Paper = Color.White
@@ -25,7 +25,7 @@ val Muted = Color(0xFF5B6B73)
 val InkMuted = Color(0xFF8A979E)
 val Line = Color(0xFFE3EAEF)
 val Primary = Color(0xFF0A7C99)
-val ChipText = Primary
+val ChipText = Color(0xFF097694) // 4.61:1 on PrimaryContainer
 val PrimaryBright = Color(0xFF22B4DA)
 val PrimaryContainer = Color(0xFFE3F4F9)
 val PrimaryContainerBorder = Color(0xFFB8DFEC)

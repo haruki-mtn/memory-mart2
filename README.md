@@ -55,9 +55,16 @@ Gradle が初回の依存取得に利用する Google Maven、Maven Central、Gr
 - MartApplication、AppContainer が Supabase と Coil を構成し、MainActivity が起動と操作時刻を管理します。
 - data に入出力モデル、リポジトリ、検索、画像処理、投稿、検証規則をまとめています。
 - ui に型安全な画面遷移、ViewModel、一覧、詳細、録音と再生、投稿、アカウント、放置処理があります。
-- 画面の配色は ui/theme/Color.kt と Theme.kt、起動画面とアイコンの色は app/src/main/res/values/colors.xml、文言は app/src/main/res/values/strings.xml にあります。
-- アプリ内には名前だけを表示します。ランチャーの文字と背景は drawable/ic_launcher_foreground.xml と drawable/ic_launcher_background.xml で設定します。
+- 画面の配色は ui/theme/Theme.kt、起動画面とアイコンの色は app/src/main/res/values/colors.xml、文言は app/src/main/res/values/strings.xml にあります。
+- ランチャーは全対応端末（API 26以上）でアダプティブアイコンを使います。文字と背景は drawable/ic_launcher_foreground.xml と drawable/ic_launcher_background.xml で設定します。
 
+
+## 出品・カート・検索の操作
+
+- 「置く」で全画面の「記憶を置く」が開きます。本文をスクロールしても閉じません。「×」または端末の戻る操作で閉じると、文章は下書きに残ります。写真や音声がある場合だけ確認が出ます。投稿後はレシートから詳細に進めます。
+- 「手に取る（¥0）」を押すと、記憶がカートに入ります。カートから記憶を開いて「棚に戻す」と取り消せます。
+- 下部の「さがす」では入力欄をタップするとキーボードが開きます。ホームの検索バーから移動した場合はすぐに入力できます。
+- 入力欄が空のとき、端末内の「最近の検索」を新しい順に最大10件表示します。同じ語を検索すると先頭に移動します。「×」で1件削除でき、「すべて削除」の直後は「元に戻す」が使えます。「利用を終える」と履歴も消えます。
 
 ## UI の変更方法
 
