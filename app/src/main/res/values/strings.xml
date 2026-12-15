@@ -24,10 +24,9 @@
     <string name="limit">投稿の上限に達しました。新しく出品するには、マイページから投稿を削除してください。</string>
     <string name="reported">すでに報告済みです</string>
     <string name="own_report">自分の記憶は通報できません</string>
-    <string name="missing">この記憶は現在表示できません</string>
+    <string name="missing">この記憶は見つかりませんでした（非表示になった可能性があります）</string>
     <string name="expired">セッションが切れました。もう一度入店してください。</string>
-    <string name="network">通信できませんでした。接続を確認してもう一度お試しください。</string>
-    <string name="timeout">通信に時間がかかっています。もう一度お試しください。</string>
+    <string name="network">通信できませんでした。電波の良い場所でもう一度お試しください</string>
     <string name="server">処理できませんでした。設定や入力内容を確認して再試行してください。</string>
     <string name="media_error">写真または音声を読み込めません。もう一度選んでください。</string>
     <string name="step_rules">STORE GUIDE</string>
@@ -95,7 +94,7 @@
     <string name="category_label">カテゴリ</string>
     <string name="category">カテゴリを選択（必須）</string>
     <string name="year">いつの記憶（1900〜2100年）</string>
-    <string name="own_pick">自分の記憶はカートに入れられません</string>
+    <string name="own_pick">自分の記憶は手に取れません</string>
     <string name="too_large">ファイルが2MBを超えています。別の写真や音声をお試しください。</string>
     <string name="location">場所（40文字まで）</string>
     <string name="tags">タグ（スペース区切り・5個まで）</string>

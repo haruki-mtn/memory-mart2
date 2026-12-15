@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import jp.ac.memorymart2.R
+import jp.ac.memorymart2.data.MartMessage
 import jp.ac.memorymart2.ui.theme.*
 
 @Composable
@@ -88,10 +89,14 @@ fun Header(title: Int, back: () -> Unit, enabled: Boolean = true,
 }
 
 @Composable
-fun Feedback(id: Int, retry: (() -> Unit)? = null) {
+fun Feedback(id: Int, retry: (() -> Unit)? = null) = Feedback(MartMessage(id), retry)
+
+@Composable
+fun Feedback(message: MartMessage, retry: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(id), color = Muted, textAlign = TextAlign.Center)
+        Text(stringResource(message.id), color = Muted, textAlign = TextAlign.Center)
+        message.debug?.let { Text(it, style = Caption, color = Muted) }
         if (retry != null) SecondaryButton(retry) { Text(stringResource(R.string.retry)) }
     }
 }

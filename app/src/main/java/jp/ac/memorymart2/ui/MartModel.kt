@@ -15,14 +15,14 @@ sealed interface Session {
     data class Ready(val id: String, val name: String) : Session
     data object Loading : Session
     data object Ending : Session
-    data class CleanupError(val reason: Int) : Session
-    data class Error(val reason: Int) : Session
+    data class CleanupError(val reason: MartMessage) : Session
+    data class Error(val reason: MartMessage) : Session
 }
 
 class MartModel(val repo: MartRepository) : ViewModel() {
     val session = MutableStateFlow<Session>(Session.Welcome)
     val version = MutableStateFlow(0)
-    val message = MutableStateFlow<Int?>(null)
+    val message = MutableStateFlow<MartMessage?>(null)
     val busy = MutableStateFlow(false)
     var lastTouch = SystemClock.elapsedRealtime()
         private set
@@ -33,7 +33,7 @@ class MartModel(val repo: MartRepository) : ViewModel() {
         saving?.cancel()
         saving = viewModelScope.launch {
             delay(180)
-            attempt { repo.saveDraft(value) }.onFailure { message.value = failure(it) }
+            attempt { repo.saveDraft(value) }.onFailure { message.value = failureMessage(it) }
         }
     }
     suspend fun finishSaving() { saving?.join() }
@@ -46,7 +46,7 @@ class MartModel(val repo: MartRepository) : ViewModel() {
         // Allow media and image composables to dispose before cache cleanup.
         delay(400)
         session.value = attempt { repo.leave() }.fold({ Session.Welcome },
-            { Session.CleanupError(failure(it)) })
+            { Session.CleanupError(failureMessage(it)) })
     }
 
     fun enter(accept: Boolean = false) {
@@ -57,7 +57,7 @@ class MartModel(val repo: MartRepository) : ViewModel() {
                 touch()
                 if (result == null) Session.Rules
                 else result.second?.let { Session.Ready(result.first,it) } ?: Session.Name(result.first)
-            }, { Session.Error(failure(it)) })
+            }, { Session.Error(failureMessage(it)) })
         }
     }
 
@@ -68,13 +68,18 @@ class MartModel(val repo: MartRepository) : ViewModel() {
         changed()
     }
 
+    fun sessionExpired() {
+        message.value = MartMessage(R.string.expired)
+        session.value = Session.Welcome
+    }
+
     fun action(block: suspend () -> Unit) {
         if (!busy.compareAndSet(false,true)) return
         viewModelScope.launch {
             try {
                 attempt { block() }.onFailure {
-                    message.value = failure(it)
-                    if (message.value == R.string.expired) session.value = Session.Welcome
+                    val reason = failureMessage(it)
+                    if (reason.id == R.string.expired) sessionExpired() else message.value = reason
                 }
             } finally { busy.value = false }
         }

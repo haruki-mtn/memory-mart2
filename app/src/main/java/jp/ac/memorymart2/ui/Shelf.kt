@@ -203,7 +203,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, autoFocus: Boolean, s
     }
     fun updateHistory(edit: (List<String>) -> List<String>) {
         scope.launch {
-            attempt { repo.updateHistory(edit) }.onFailure { model.message.value = failure(it) }
+            attempt { repo.updateHistory(edit) }.onFailure { model.message.value = failureMessage(it) }
         }
     }
     fun submit(word: String) {
@@ -226,9 +226,14 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, autoFocus: Boolean, s
             if (term.trim() != applied) submit(term)
         }
     }
-    LaunchedEffect(tab,query,revision) { vm.load(repo,query) }
+    val cartVersion by repo.cartVersion.collectAsStateWithLifecycle()
+    LaunchedEffect(tab,query,revision,cartVersion) { vm.load(repo,query) }
     LaunchedEffect(tab,query) { grid.scrollToItem(0) }
     val list = (state as? UiState.Content)?.data
+    val error = (state as? UiState.Error)?.reason ?: list?.error
+    LaunchedEffect(error) {
+        if (error?.id == R.string.expired) model.sessionExpired()
+    }
     Column(Modifier.fillMaxSize().padding(top = 16.dp)) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             when (tab) {
@@ -265,7 +270,7 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, autoFocus: Boolean, s
                             }, clear = {
                                 scope.launch {
                                     val previous = attempt { repo.updateHistory { emptyList() } }
-                                        .getOrElse { model.message.value = failure(it); return@launch }
+                                        .getOrElse { model.message.value = failureMessage(it); return@launch }
                                     if (snackbar.showSnackbar(deleted, undo, duration = SnackbarDuration.Short)
                                         == SnackbarResult.ActionPerformed) {
                                         updateHistory { it + previous }

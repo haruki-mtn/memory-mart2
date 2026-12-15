@@ -54,7 +54,7 @@ fun ComposePost(model: MartModel, user: Session.Ready, id: String?, back: () -> 
                 }
             }
         }.fold({ it?.let { draft -> UiState.Content(draft) } ?: UiState.Empty },
-            { UiState.Error(failure(it)) })
+            { UiState.Error(failureMessage(it)) })
     }
     val scroll = rememberScrollState()
     val media = remember { PostMedia() }

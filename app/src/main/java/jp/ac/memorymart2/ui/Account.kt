@@ -31,7 +31,7 @@ fun Account(model: MartModel, user: Session.Ready, posts: Int?) {
     LaunchedEffect(version,posts) {
         if (posts == null) return@LaunchedEffect
         attempt { model.repo.ownCount() to model.repo.cartCount() }
-            .onSuccess { stats = it }.onFailure { model.message.value = failure(it) }
+            .onSuccess { stats = it }.onFailure { model.message.value = failureMessage(it) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Panel {

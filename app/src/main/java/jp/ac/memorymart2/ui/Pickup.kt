@@ -23,49 +23,56 @@ import jp.ac.memorymart2.data.*
 import jp.ac.memorymart2.ui.theme.*
 import kotlinx.coroutines.*
 
+class PickupState(selected: Boolean, count: Int) {
+    var selected by mutableStateOf(selected)
+        private set
+    var count by mutableIntStateOf(count)
+        private set
+
+    suspend fun take(repo: PickupRepository, id: String) {
+        count = repo.pick(id)
+        selected = true
+    }
+
+    suspend fun returnToShelf(repo: PickupRepository, id: String) {
+        repo.putBack(id)
+        count = (count - 1).coerceAtLeast(0)
+        selected = false
+    }
+}
+
 @Composable
-fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boolean,Int) -> Unit) {
+fun PickupActions(model: MartModel, row: Memory, pickup: PickupState) {
     val haptic = LocalHapticFeedback.current
     val busy by model.busy.collectAsStateWithLifecycle()
     val flight = remember { Animatable(0f) }
     var show by remember { mutableStateOf(false) }
-    var count by remember(row) { mutableIntStateOf(row.pickup_count) }
+    var flying by remember(pickup) { mutableStateOf(false) }
+    // Compose supplies the frame clock here. Network actions run in viewModelScope.
+    LaunchedEffect(flying) {
+        if (flying) {
+            flight.snapTo(0f)
+            flight.animateTo(1f,tween(500))
+            flying = false
+            show = true
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (selected) {
+        if (pickup.selected) {
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp),verticalAlignment = Alignment.CenterVertically) {
                 Glyph(Tab.Cart, Primary, filled = true)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.taken),Modifier.weight(1f).border(1.dp, Primary, ControlShape).padding(14.dp),
                     color = Primary, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold)
                 TextButton({
-                    model.action {
-                        update(false,(count-1).coerceAtLeast(0))
-                        attempt { model.repo.putBack(row.id) }.onFailure {
-                            update(true,count)
-                            throw it
-                        }
-                        count = (count-1).coerceAtLeast(0)
-                    }
-                },enabled = !busy) { Text(stringResource(R.string.return_item), style = Caption) }
+                    model.action { pickup.returnToShelf(model.repo,row.id) }
+                },enabled = !busy && !flying) { Text(stringResource(R.string.return_item), style = Caption) }
             }
         } else PrimaryButton(R.string.take,!busy) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             model.action {
-                update(true,count+1)
-                val result = coroutineScope {
-                    val network = async { attempt { model.repo.pick(row.id) } }
-                    flight.snapTo(0f)
-                    flight.animateTo(1f,tween(500))
-                    network.await()
-                }
-                result.onSuccess {
-                    count = it
-                    update(true,it)
-                    show = true
-                }.onFailure {
-                    update(false,count)
-                    throw it
-                }
+                pickup.take(model.repo,row.id)
+                flying = true
             }
         }
         val distance = maxWidth / 2 - 12.dp
@@ -120,7 +127,7 @@ fun Report(model: MartModel,id: String,back: () -> Unit) {
             Field(more,R.string.more,200,2) { more = it }
             PrimaryButton(R.string.send_report,reason.isNotEmpty() && !busy) {
                 model.action {
-                    model.message.value = model.repo.report(id,reason,more)
+                    model.message.value = MartMessage(model.repo.report(id,reason,more))
                     showReport = false
                     back()
                 }

@@ -64,8 +64,8 @@ fun Store(model: MartModel) {
     val session by model.session.collectAsState()
     val message by model.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val text = message?.let { stringResource(it) }
-    LaunchedEffect(text) {
+    val text = message?.let { stringResource(it.id) }
+    LaunchedEffect(message) {
         if (text != null) {
             snackbar.showSnackbar(text)
             model.message.value = null
@@ -120,7 +120,16 @@ fun Store(model: MartModel) {
             }
             IdleDialog(model)
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).imePadding().padding(bottom = 78.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).imePadding().padding(bottom = 78.dp)) { data ->
+            val debug = message?.debug?.takeIf { data.visuals.message == text }
+            if (debug == null) Snackbar(data)
+            else Snackbar {
+                Column {
+                    Text(data.visuals.message)
+                    Text(debug, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
     }
 }
 

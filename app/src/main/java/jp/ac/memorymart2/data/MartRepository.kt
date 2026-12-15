@@ -12,6 +12,9 @@ import io.github.jan.supabase.storage.storage
 import jp.ac.memorymart2.R
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -32,7 +35,14 @@ suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {
     Result.failure(e)
 }
 
-class MartRepository(private val app: Application, internal val db: SupabaseClient) {
+interface PickupRepository {
+    suspend fun pick(id: String): Int
+    suspend fun putBack(id: String)
+}
+
+class MartRepository(private val app: Application, internal val db: SupabaseClient) : PickupRepository {
+    private val cartChanges = MutableStateFlow(0L)
+    val cartVersion = cartChanges.asStateFlow()
     private val auth get() = db.auth
     internal val bucket get() = db.storage.from("memories")
     val uid get() = auth.currentUserOrNull()?.id ?: error("NOT_AUTHENTICATED")
@@ -51,12 +61,17 @@ class MartRepository(private val app: Application, internal val db: SupabaseClie
         filter { eq("user_id",uid); eq("memory_id",id) }
     }.decodeList<JsonObject>().isNotEmpty()
 
-    suspend fun pick(id: String): Int = db.postgrest.rpc("pick_up_memory",buildJsonObject {
-        put("p_memory_id",id)
-    }).decodeAs<Int>()
+    override suspend fun pick(id: String): Int {
+        val count = db.postgrest.rpc("pick_up_memory",buildJsonObject {
+            put("p_memory_id",id.lowercase())
+        }).decodeAs<Int>()
+        cartChanges.update { it + 1 }
+        return count
+    }
 
-    suspend fun putBack(id: String) {
+    override suspend fun putBack(id: String) {
         db.from("pickups").delete { filter { eq("user_id",uid); eq("memory_id",id) } }
+        cartChanges.update { it + 1 }
     }
 
     suspend fun report(id: String, reason: String, more: String): Int {

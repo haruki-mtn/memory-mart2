@@ -18,7 +18,9 @@ import jp.ac.memorymart2.R
 import jp.ac.memorymart2.data.*
 import jp.ac.memorymart2.ui.theme.*
 
-data class Record(val memory: Memory, val picked: Boolean)
+class Record(val memory: Memory, picked: Boolean) {
+    val pickup = PickupState(picked, memory.pickup_count)
+}
 
 @Composable
 fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit, edit: (String) -> Unit) {
@@ -33,8 +35,6 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
     val record = (state as? UiState.Content)?.data
     val row = record?.memory
     val own = row?.author_id == user.id
-    var selected by remember(record) { mutableStateOf(record?.picked == true) }
-    var count by remember(record) { mutableIntStateOf(row?.pickup_count ?: 0) }
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Header(R.string.detail,back) {
@@ -43,6 +43,9 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
         if (scroll.canScrollBackward) Hairline()
         if (record == null || row == null) {
             val error = state as? UiState.Error
+            LaunchedEffect(error) {
+                if (error?.reason?.id == R.string.expired) model.sessionExpired()
+            }
             if (error != null) Feedback(error.reason) { load() }
             else CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             return@Column
@@ -71,7 +74,7 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.price), style = PriceStyle)
                     Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.count, count), color = Muted)
+                    Text(stringResource(R.string.count, record.pickup.count), color = Muted)
                 }
                 Text(row.title, style = Heading)
                 Text(row.profiles.nickname, color = Muted)
@@ -90,7 +93,7 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
         Hairline()
         Box(Modifier.background(Paper).padding(16.dp)) {
             if (own) OwnerActions(model,row,back) { edit(row.id) }
-            else PickupActions(model,row,selected) { value,number -> selected = value; count = number }
+            else PickupActions(model,row,record.pickup)
         }
     }
 }

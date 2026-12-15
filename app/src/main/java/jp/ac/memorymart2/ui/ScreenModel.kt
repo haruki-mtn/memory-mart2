@@ -10,7 +10,7 @@ sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data object Empty : UiState<Nothing>
     data class Content<T>(val data: T) : UiState<T>
-    data class Error(val reason: Int) : UiState<Nothing>
+    data class Error(val reason: MartMessage) : UiState<Nothing>
 }
 
 class ScreenModel<T> : ViewModel() {
@@ -24,13 +24,13 @@ class ScreenModel<T> : ViewModel() {
             val result = attempt { fetch() }
             ensureActive()
             mutable.value = result.fold({ it?.let { UiState.Content(it) } ?: UiState.Empty },
-                { UiState.Error(failure(it)) })
+                { UiState.Error(failureMessage(it)) })
         }
     }
 }
 
 data class Listing(val rows: List<Memory>, val next: Int?, val refreshing: Boolean = false,
-                   val adding: Boolean = false, val error: Int? = null)
+                   val adding: Boolean = false, val error: MartMessage? = null)
 
 class CatalogModel : ViewModel() {
     private val mutable = MutableStateFlow<UiState<Listing>>(UiState.Loading)
@@ -51,8 +51,8 @@ class CatalogModel : ViewModel() {
                 val items = if (more) (old!!.rows + page.rows).distinctBy { it.id } else page.rows
                 if (items.isEmpty()) UiState.Empty else UiState.Content(Listing(items,page.next))
             }, {
-                if (keep == null) UiState.Error(failure(it))
-                else UiState.Content(keep.copy(error = failure(it), adding = false, refreshing = false))
+                if (keep == null) UiState.Error(failureMessage(it))
+                else UiState.Content(keep.copy(error = failureMessage(it), adding = false, refreshing = false))
             })
         }
     }
