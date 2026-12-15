@@ -79,6 +79,8 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.lifecycle.compose)
     implementation(libs.viewmodel)
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

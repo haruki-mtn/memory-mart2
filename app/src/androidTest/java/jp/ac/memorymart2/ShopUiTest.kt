@@ -1,0 +1,84 @@
+package jp.ac.memorymart2
+
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import jp.ac.memorymart2.ui.*
+import jp.ac.memorymart2.ui.theme.MemoryMartTheme
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class ShopUiTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun showShop() {
+        compose.activityRule.scenario.onActivity {
+            it.enableEdgeToEdge()
+            // Match MainActivity's manifest setting on pre-Android 11 devices too.
+            @Suppress("DEPRECATION")
+            it.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        compose.setContent {
+            MemoryMartTheme {
+                var tab by remember { mutableStateOf(Tab.Home) }
+                var creating by remember { mutableStateOf(false) }
+                AppFrame {
+                    ShopFrame(tab, { tab = it }, { creating = true }, creating) {
+                        if (tab == Tab.Search) Column {
+                            var term by remember { mutableStateOf("") }
+                            SearchField(term) { term = it }
+                            LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize().testTag("results")) {}
+                        }
+                    }
+                    if (creating) PostSheet(false, {}, { creating = false }) { close ->
+                        Header(R.string.put, close)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun listingOpensOverTheCurrentTabAndCloses() {
+        compose.onNodeWithText("手提げ").performClick().assertIsSelected()
+        compose.onNodeWithText("置く").performClick()
+        compose.onNodeWithText("置く").assertDoesNotExist()
+        compose.onNodeWithText("戻る").assertIsDisplayed().performClick()
+        compose.onNodeWithText("戻る").assertDoesNotExist()
+        compose.onNodeWithText("手提げ").assertIsSelected()
+    }
+
+    @Test
+    fun searchKeepsBarAtBottomAndBlankTapClearsFocus() {
+        val search = compose.onNodeWithText("さがす")
+        val top = search.fetchSemanticsNode().boundsInRoot.top
+        search.performClick()
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsFocused().performTextInput("旅")
+        compose.waitUntil(10000) { keyboardVisible() }
+        assertEquals(top, search.fetchSemanticsNode().boundsInRoot.top, 1f)
+        compose.onNodeWithTag("results").performTouchInput { click(center) }
+        field.assertIsNotFocused().assertTextContains("旅")
+        compose.waitUntil(10000) { !keyboardVisible() }
+    }
+
+    private fun keyboardVisible(): Boolean {
+        val window = compose.activity.window
+        return compose.runOnUiThread {
+            ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+    }
+}

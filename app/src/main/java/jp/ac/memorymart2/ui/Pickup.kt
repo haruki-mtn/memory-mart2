@@ -83,8 +83,8 @@ fun PickupActions(model: MartModel, row: Memory, selected: Boolean, update: (Boo
             show = false
         }
         ModalBottomSheet(onDismissRequest = { show = false }, sheetState = receipt,
-            shape = SheetShape, containerColor = CanvasGray) {
-            Box(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+            contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = CanvasGray) {
+            Box(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Slip(row.title, R.string.purchase)
             }
         }
@@ -100,10 +100,10 @@ fun Report(model: MartModel,id: String,back: () -> Unit) {
     if (sheet) ModalBottomSheet(onDismissRequest = { if (!busy) sheet = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true,
             confirmValueChange = { it != SheetValue.Hidden || !model.busy.value }),
-        shape = SheetShape, containerColor = Paper) {
+        contentWindowInsets = { WindowInsets(0) }, shape = SheetShape, containerColor = Paper) {
         var reason by remember { mutableStateOf("") }
         var more by remember { mutableStateOf("") }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).imePadding(),
+        Column(Modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.report_title),fontWeight = FontWeight.Bold,fontSize = 20.sp)
             mapOf("inappropriate" to R.string.inappropriate,"privacy" to R.string.personal,

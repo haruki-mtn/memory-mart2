@@ -47,7 +47,7 @@ fun ComposePost(model: MartModel, user: Session.Ready, id: String?, back: () -> 
             { UiState.Error(failure(it)) })
     }
     BackHandler(busy) {}
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         Header(if (id == null) R.string.put else R.string.edit, back, enabled = !busy)
         when (val result = state) {
             UiState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -203,7 +203,7 @@ fun Slip(title: String, thanks: Int) {
 
 @Composable
 fun ReceiptPage(title: String, next: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(CanvasGray).verticalScroll(rememberScrollState()).padding(24.dp),
+    Column(Modifier.fillMaxSize().navigationBarsPadding().background(CanvasGray).verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center) {
         Slip(title,R.string.thanks)
         Spacer(Modifier.height(30.dp))

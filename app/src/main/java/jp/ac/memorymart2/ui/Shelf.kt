@@ -169,10 +169,11 @@ fun Shelf(model: MartModel, user: Session.Ready, tab: Tab, search: () -> Unit, o
             }
         }
         Spacer(Modifier.height(12.dp))
+        val bottom = LocalBarHeight.current + 16.dp
         PullToRefreshBox(list?.refreshing == true, { vm.load(repo, query, refresh = true) }, Modifier.weight(1f)) {
             LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), state = grid,
                 horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp)) {
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = bottom)) {
                 if (feed) item(span = { GridItemSpan(2) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AnimatedVisibility(searching && term.isEmpty() && history.isNotEmpty()) {

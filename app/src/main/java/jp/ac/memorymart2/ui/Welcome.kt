@@ -32,7 +32,7 @@ fun Welcome(model: MartModel, state: Session) {
         if (!busy && state != Session.Loading && state !is Session.CleanupError)
             model.session.value = Session.Welcome
     }
-    Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+    Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             Brand()

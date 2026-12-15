@@ -35,7 +35,7 @@ fun Details(model: MartModel, user: Session.Ready, id: String, back: () -> Unit,
     val own = row?.author_id == user.id
     var selected by remember(record) { mutableStateOf(record?.picked == true) }
     var count by remember(record) { mutableIntStateOf(row?.pickup_count ?: 0) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Header(R.string.detail,back) {
             if (row != null && !own) Report(model,id,back)
         }

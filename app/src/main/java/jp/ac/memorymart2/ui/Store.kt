@@ -1,6 +1,16 @@
 package jp.ac.memorymart2.ui
 
-import androidx.compose.animation.animateColorAsState
+import android.os.Build
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.Fill
+import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.blur.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -37,7 +47,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class Receipt(val id: String, val title: String)
 
 enum class Tab(val label: Int) {
-    Home(R.string.home), Search(R.string.search), Put(R.string.put),
+    Home(R.string.home), Search(R.string.search), Put(R.string.place_memory),
     Bag(R.string.bag), Me(R.string.me)
 }
 
@@ -45,7 +55,8 @@ enum class Tab(val label: Int) {
 internal fun AppFrame(content: @Composable BoxScope.() -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = CanvasGray, contentColor = Ink) {
         // safeDrawing includes the IME. Only scrollable content should avoid it.
-        Box(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding(), content = content)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).displayCutoutPadding(), content = content)
     }
 }
 
@@ -70,10 +81,12 @@ fun Store(model: MartModel) {
             val nav = rememberNavController()
             var tab by rememberSaveable { mutableStateOf(Tab.Home) }
             val back: () -> Unit = { nav.popBackStack() }
-            NavHost(nav, startDestination = Shop) {
+            NavHost(nav, startDestination = Shop, enterTransition = { fadeIn(tween(220)) },
+                exitTransition = { fadeOut(tween(200)) }) {
                 composable<Shop> {
                     val create = { creating = true }
-                    ShopFrame(tab, { tab = it }, create) {
+                    ShopFrame(tab, { tab = it }, create, creating,
+                        transition.targetState == EnterExitState.Visible) {
                         Shelf(model, user, tab,
                             search = { tab = Tab.Search },
                             open = { nav.navigate(Detail(it)) },
@@ -125,7 +138,7 @@ internal fun PostSheet(busy: Boolean, touch: () -> Unit, dismiss: () -> Unit,
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = { if (!locked) dismiss() },
-        sheetState = state, shape = SheetShape, containerColor = CanvasGray,
+        contentWindowInsets = { WindowInsets(0) }, sheetState = state, shape = SheetShape, containerColor = CanvasGray,
         modifier = Modifier.fillMaxHeight(.94f).pointerInput(Unit) {
             // The sheet has its own window and bypasses Activity.onUserInteraction.
             awaitEachGesture {
@@ -143,8 +156,12 @@ internal fun PostSheet(busy: Boolean, touch: () -> Unit, dismiss: () -> Unit,
     }
 }
 
+const val GLASS_ENABLED = true
+val LocalBarHeight = compositionLocalOf { BarHeight }
+
 @Composable
-internal fun ShopFrame(tab: Tab, select: (Tab) -> Unit, create: () -> Unit, content: @Composable () -> Unit) {
+internal fun ShopFrame(tab: Tab, select: (Tab) -> Unit, create: () -> Unit,
+                       creating: Boolean = false, active: Boolean = true, content: @Composable () -> Unit) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val dismissOnBlank = if (tab == Tab.Search) Modifier.pointerInput(focus, keyboard) {
@@ -153,40 +170,73 @@ internal fun ShopFrame(tab: Tab, select: (Tab) -> Unit, create: () -> Unit, cont
             keyboard?.hide()
         }
     } else Modifier
-    val barHeight = 80.dp
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().then(dismissOnBlank)
-            .consumeWindowInsets(PaddingValues(bottom = barHeight)).imePadding()) {
-            content()
+    val height = BarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val glass = GLASS_ENABLED && Build.VERSION.SDK_INT >= 31
+    val haze = rememberHazeState()
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(haze) else Modifier)
+            .then(dismissOnBlank).imePadding()) {
+            CompositionLocalProvider(LocalBarHeight provides height) { content() }
         }
-        BottomBar(tab, Modifier.height(barHeight)) {
-            focus.clearFocus()
-            if (it == Tab.Put) create() else select(it)
+        // Remove immediately, including during the dialog's first and last frames.
+        if (!creating) {
+            val visible = remember { MutableTransitionState(false) }
+            visible.targetState = active
+            AnimatedVisibility(visible, Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(tween(200)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200))) {
+                MemoryMartBottomBar(tab, if (glass) haze else null) {
+                    focus.clearFocus()
+                    if (it == Tab.Put) create() else select(it)
+                }
+            }
         }
     }
 }
 
+private val barStyle = HazeBlurStyle {
+    blurEnabled(true)
+    blurRadius(20.dp)
+    noiseFactor(0f)
+    backgroundColor(Paper)
+    colorEffects(listOf(HazeColorEffect.tint(Paper.copy(.72f))))
+    fallbackColorEffect(HazeColorEffect.tint(Paper.copy(.94f)))
+}
+
 @Composable
-private fun BottomBar(active: Tab, modifier: Modifier, select: (Tab) -> Unit) {
-    Column(modifier.background(Paper)) {
-        HorizontalDivider(color = Line)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+fun MemoryMartBottomBar(active: Tab, haze: HazeState? = null, select: (Tab) -> Unit) {
+    val background = if (haze == null) Modifier.background(Paper.copy(.94f))
+        else Modifier.hazeBlur(input = HazeInput.Sources(haze), style = barStyle)
+    Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.matchParentSize().padding(top = 14.dp).then(background)) {
+            HorizontalDivider(thickness = .5.dp, color = Ink.copy(.08f))
+        }
+        Row(Modifier.navigationBarsPadding().fillMaxWidth().height(BarHeight + 14.dp),
+            verticalAlignment = Alignment.Bottom) {
             Tab.entries.forEach { tab ->
                 val selected = tab == active
-                val put = tab == Tab.Put
-                val color by animateColorAsState(if (put) Paper else if (selected) Ink else Muted)
-                val fill by animateColorAsState(if (put) Ink else if (selected) Mist else Paper)
-                val action = if (put) Modifier.clickable(role = Role.Button) { select(tab) }
-                    else Modifier.selectable(selected, role = Role.Tab) { select(tab) }
-                Column(Modifier.weight(1f).fillMaxHeight().clip(ControlShape).background(fill)
-                    .border(1.dp, if (put) Ink else Line, ControlShape).then(action),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
-                    Glyph(tab, color)
-                    Text(stringResource(tab.label), color = color, fontSize = 11.sp, lineHeight = 16.sp,
-                        letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (selected || put) FontWeight.Bold else FontWeight.Medium)
+                val color by animateColorAsState(if (selected || tab == Tab.Put) Primary else Muted, tween(200))
+                if (tab == Tab.Put) {
+                    val presses = remember { MutableInteractionSource() }
+                    val pressed by presses.collectIsPressedAsState()
+                    val scale by animateFloatAsState(if (pressed) .94f else 1f, tween(200))
+                    Column(Modifier.weight(1f).fillMaxHeight().clickable(presses, null, role = Role.Button) {
+                        select(tab)
+                    }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(BarHeight).scale(scale)
+                            .shadow(4.dp, CircleShape, spotColor = Primary.copy(.25f))
+                            .background(Primary, CircleShape).border(3.dp, Paper.copy(.9f), CircleShape),
+                            contentAlignment = Alignment.Center) { Glyph(tab, Paper, sizeDp = 26.dp) }
+                        Text(stringResource(tab.label), color = color, style = TabStyle, maxLines = 1)
+                    }
+                } else {
+                    Column(Modifier.weight(1f).height(BarHeight)
+                        .selectable(selected, role = Role.Tab) { select(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+                        Glyph(tab, color, selected)
+                        Text(stringResource(tab.label), color = color, style = TabStyle, maxLines = 1)
+                    }
                 }
             }
         }
@@ -194,10 +244,10 @@ private fun BottomBar(active: Tab, modifier: Modifier, select: (Tab) -> Unit) {
 }
 
 @Composable
-fun Glyph(tab: Tab, color: Color = Ink) {
-    Canvas(Modifier.size(24.dp)) {
+fun Glyph(tab: Tab, color: Color = Ink, filled: Boolean = false, sizeDp: Dp = 24.dp) {
+    Canvas(Modifier.size(sizeDp)) {
         val u = size.width / 24
-        val stroke = Stroke(1.9f*u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(1.65f*u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         fun point(x: Int, y: Int) = Offset(x*u,y*u)
         fun line(x: Int,y: Int,a: Int,b: Int) =
             drawLine(color,point(x,y),point(a,b),stroke.width,StrokeCap.Round)
@@ -207,13 +257,20 @@ fun Glyph(tab: Tab, color: Color = Ink) {
                 for ((x,y) in listOf(12 to 3,21 to 10,21 to 21,15 to 21,15 to 14,9 to 14,9 to 21,3 to 21))
                     lineTo(x*u,y*u)
                 close()
-            },color,style = stroke)
+            },color,style = if (filled) Fill else stroke)
             Tab.Search -> {
-                drawCircle(color,7*u,point(10,10),style = stroke)
+                drawCircle(color,7*u,point(10,10),style = if (filled) Fill else stroke)
                 line(15,15,21,21)
             }
             Tab.Put -> { line(4,12,20,12); line(12,4,12,20) }
             Tab.Bag -> {
+                if (filled) drawPath(Path().apply {
+                    moveTo(3*u,9*u)
+                    lineTo(21*u,9*u)
+                    lineTo(18*u,20*u)
+                    lineTo(6*u,20*u)
+                    close()
+                }, color)
                 line(3, 9, 21, 9)
                 line(3, 9, 6, 20)
                 line(6, 20, 18, 20)
@@ -224,8 +281,8 @@ fun Glyph(tab: Tab, color: Color = Ink) {
                 line(14, 13, 14, 16)
             }
             Tab.Me -> {
-                drawCircle(color,4*u,point(12,7),style = stroke)
-                drawArc(color,180f,180f,false,point(4,14),Size(16*u,14*u),style = stroke)
+                drawCircle(color,4*u,point(12,7),style = if (filled) Fill else stroke)
+                drawArc(color,180f,180f,false,point(4,14),Size(16*u,14*u),style = if (filled) Fill else stroke)
             }
         }
     }
