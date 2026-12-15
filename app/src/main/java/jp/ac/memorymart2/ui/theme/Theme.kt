@@ -13,21 +13,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+// HSL hue (degrees, previous → current). Paper is achromatic.
+// Mist 195 → 200, Line 200 → 205, Ink / Shade 201, Muted 200, InkMuted 201, Alert 0.
+// Primary / ChipText / PrimaryBright 188 → 192. Primary on Paper has 4.82:1 contrast.
+// PrimaryContainer 190 → 194, PrimaryContainerBorder 190 → 195.
+// Covers: 193, 153 → 201, 42, 213, 164 → 200, 13.
 val Paper = Color.White
-val Mist = Color(0xFFF5F8F9)
+val Mist = Color(0xFFF4F8FA)
 val Ink = Color(0xFF13222A)
 val Muted = Color(0xFF5B6B73)
 val InkMuted = Color(0xFF8A979E)
-val Line = Color(0xFFE4EAED)
-val Primary = Color(0xFF07798A)
-val ChipText = Color(0xFF07788A)
-val PrimaryBright = Color(0xFF14A3B8)
-val PrimaryContainer = Color(0xFFE4F3F6)
-val PrimaryContainerBorder = Color(0xFFBFE3EA)
+val Line = Color(0xFFE3EAEF)
+val Primary = Color(0xFF0A7C99)
+val ChipText = Primary
+val PrimaryBright = Color(0xFF22B4DA)
+val PrimaryContainer = Color(0xFFE3F4F9)
+val PrimaryContainerBorder = Color(0xFFB8DFEC)
 val Alert = Color(0xFFD93F3F)
 val Shade = Ink.copy(.72f)
-val Covers = listOf(Color(0xFFDCEBEF), Color(0xFFE3ECE8), Color(0xFFEDE9E0),
-    Color(0xFFE2E7ED), Color(0xFFDDE8E5), Color(0xFFECE5E3))
+val Covers = listOf(Color(0xFFDCEBEF), Color(0xFFDAE9F1), Color(0xFFEDE9E0),
+    Color(0xFFE2E7ED), Color(0xFFDCE8EE), Color(0xFFECE5E3))
 
 val BarHeight = 52.dp
 val ButtonHeight = 48.dp
